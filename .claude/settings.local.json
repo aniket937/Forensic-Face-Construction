@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Get-ChildItem \"D:\\\\Projects\\\\FINAL YEAR PROJECT\\\\src\" -Recurse -File | Where-Object { $_.Extension -in '.ts','.tsx','.css' } | Sort-Object DirectoryName, Name | ForEach-Object { \"{0,6}  {1}\" -f \\(Get-Content $_.FullName | Measure-Object -Line\\).Lines, $_.FullName.Replace\\(\"D:\\\\Projects\\\\FINAL YEAR PROJECT\\\\\",\"\"\\) })"
+    ]
+  }
+}

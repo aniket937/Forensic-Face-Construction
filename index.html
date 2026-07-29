@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <link rel="icon" type="image/svg+xml" href="/emblem.svg" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="color-scheme" content="dark" />
+
+    <title>Forensic Face Reconstruction &amp; Identification System</title>
+    <meta
+      name="description"
+      content="Transform witness descriptions into precise facial reconstructions that give investigators a face to work with - within the same session the account is given."
+    />
+
+    <!-- Paint the page background before the stylesheet resolves, so a slow
+         connection never flashes white between navigation and first paint. -->
+    <style>
+      html {
+        background-color: #0f172a;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <p
+        style="
+          font-family: system-ui, sans-serif;
+          color: #cbd5e1;
+          max-width: 34rem;
+          margin: 4rem auto;
+          padding: 0 1.5rem;
+          line-height: 1.6;
+        "
+      >
+        The Forensic Face Reconstruction &amp; Identification System requires
+        JavaScript. Please enable it, or contact your station's systems
+        administrator.
+      </p>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

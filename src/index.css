@@ -1,0 +1,16 @@
+/* Font faces first - self-hosted Inter, latin subset only.
+   Weights are limited to the five the design system actually uses. */
+@import '@fontsource/inter/latin-300.css';
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
+
+@import 'tailwindcss';
+
+/* The README documents Tailwind class syntax in code samples. Without this the
+   scanner extracts those examples as real classes and emits dead rules. */
+@source not '../README.md';
+
+@import './styles/theme.css';
+@import './styles/global.css';

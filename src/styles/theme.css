@@ -1,0 +1,219 @@
+/* ============================================================================
+   Forensic Face Reconstruction & Identification System
+   Design tokens - the single source of truth for the visual language.
+
+   Nothing in the component layer should ever declare a raw hex value.
+   If a colour, radius, blur or easing is needed, it is added here first.
+   ========================================================================= */
+
+@theme {
+  /* ---------------------------------------------------------------------
+     Substrate - deep slate navy. Ordered darkest → lightest.
+     `void` is the page background; `raised` and `elevated` are the surface
+     and card tones the brief specifies.
+     ------------------------------------------------------------------ */
+  --color-abyss: #080d1a;
+  --color-void: #0f172a;
+  --color-base: #172136;
+  --color-raised: #1e293b;
+  --color-elevated: #273449;
+
+  /* ---------------------------------------------------------------------
+     Ember - the warm accent ramp. Solid fills, active states, seals.
+     Anchored on the brief's primary, #C08457, with a darker tail so
+     gradients have somewhere to fall away to.
+     ------------------------------------------------------------------ */
+  --color-ember-900: #4a2f1d;
+  --color-ember-800: #5f3d26;
+  --color-ember-700: #7d5133;
+  --color-ember-600: #a06a43;
+  --color-ember-500: #c08457;
+
+  /* ---------------------------------------------------------------------
+     Brass - the interactive accent. Focus rings, links, glow, data marks.
+     This is the colour the eye should follow.
+     ------------------------------------------------------------------ */
+  --color-brass-500: #c08457;
+  --color-brass-400: #d3a67e;
+  --color-brass-300: #e6c7a5;
+
+  /* ---------------------------------------------------------------------
+     Parchment - type. Pure white for primary copy against the navy, then a
+     cool slate ramp so secondary text recedes without going muddy.
+     ------------------------------------------------------------------ */
+  --color-parchment: #ffffff;
+  --color-parchment-dim: #e2e8f0;
+  --color-parchment-mute: #cbd5e1;
+  --color-parchment-faint: #94a3b8;
+
+  /* Structural hairlines and dividers. */
+  --color-border: #475569;
+
+  /* Warm highlight, for the rare surface that should read as lit paper. */
+  --color-highlight: #f8f3ec;
+
+  /* ---------------------------------------------------------------------
+     Status
+     ------------------------------------------------------------------ */
+  --color-verified: #22c55e;
+  --color-caution: #f59e0b;
+  --color-alert: #ef4444;
+
+  /* ---------------------------------------------------------------------
+     Typography
+     ------------------------------------------------------------------ */
+  --font-sans:
+    'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', sans-serif;
+  --font-mono:
+    ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', Menlo, monospace;
+
+  /* Display scale - fluid, cinematic. Clamped so the hero never overflows
+     on a small phone nor turns into a billboard on an ultrawide. */
+  --text-display-xl: clamp(2.75rem, 1.6rem + 5.1vw, 6.25rem);
+  --text-display-xl--line-height: 0.96;
+  --text-display-xl--letter-spacing: -0.035em;
+
+  --text-display-lg: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem);
+  --text-display-lg--line-height: 1.02;
+  --text-display-lg--letter-spacing: -0.03em;
+
+  --text-display-md: clamp(1.75rem, 1.25rem + 2.1vw, 2.875rem);
+  --text-display-md--line-height: 1.1;
+  --text-display-md--letter-spacing: -0.025em;
+
+  --text-display-sm: clamp(1.375rem, 1.1rem + 1.1vw, 1.875rem);
+  --text-display-sm--line-height: 1.2;
+  --text-display-sm--letter-spacing: -0.02em;
+
+  --text-lede: clamp(1rem, 0.94rem + 0.3vw, 1.1875rem);
+  --text-lede--line-height: 1.65;
+  --text-lede--letter-spacing: -0.005em;
+
+  /* Eyebrow / label - wide tracking, the "government document" cue. */
+  --text-eyebrow: 0.6875rem;
+  --text-eyebrow--line-height: 1;
+  --text-eyebrow--letter-spacing: 0.22em;
+
+  /* ---------------------------------------------------------------------
+     Radii - generous and consistent. Nothing sharp except hairlines.
+     ------------------------------------------------------------------ */
+  --radius-card: 1.25rem;
+  --radius-panel: 1.75rem;
+
+  /* ---------------------------------------------------------------------
+     Elevation - cast in the substrate's own navy, so shadows read as depth
+     rather than as a grey film laid over the page. Soft and wide.
+     ------------------------------------------------------------------ */
+  --shadow-soft: 0 1px 2px rgb(8 13 26 / 0.5), 0 8px 24px -12px rgb(8 13 26 / 0.7);
+  --shadow-lift:
+    0 2px 4px rgb(8 13 26 / 0.45), 0 18px 44px -18px rgb(8 13 26 / 0.75),
+    0 0 0 1px rgb(230 199 165 / 0.06);
+  --shadow-glow: 0 0 0 1px rgb(192 132 87 / 0.3), 0 10px 40px -12px rgb(192 132 87 / 0.34);
+  --shadow-glow-strong:
+    0 0 0 1px rgb(192 132 87 / 0.45), 0 14px 48px -12px rgb(192 132 87 / 0.48),
+    0 2px 10px -4px rgb(8 13 26 / 0.7);
+
+  /* ---------------------------------------------------------------------
+     Motion - the whole product uses these four curves and nothing else.
+     ------------------------------------------------------------------ */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-entrance: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  --duration-fast: 180ms;
+  --duration-normal: 320ms;
+  --duration-slow: 560ms;
+
+  /* ---------------------------------------------------------------------
+     Layout
+     ------------------------------------------------------------------ */
+  --spacing-gutter: clamp(1.25rem, 0.6rem + 2.6vw, 3rem);
+
+  /* ---------------------------------------------------------------------
+     Custom keyframes used by utilities below.
+     ------------------------------------------------------------------ */
+  --animate-drift: drift 26s var(--ease-standard) infinite;
+  --animate-breathe: breathe 5.5s var(--ease-standard) infinite;
+  --animate-scan: scan 9s linear infinite;
+  --animate-shimmer: shimmer 2.2s var(--ease-standard) infinite;
+  --animate-trace: trace 3.2s var(--ease-standard) infinite;
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(2.5%, -3%, 0) scale(1.06);
+  }
+  66% {
+    transform: translate3d(-2%, 2.5%, 0) scale(0.97);
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes scan {
+  0% {
+    transform: translateY(-10%);
+    opacity: 0;
+  }
+  8%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(110%);
+    opacity: 0;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Particle drift. Each node sets --fx/--fy/--dur/--delay inline so a single
+   keyframe drives an entire field without one animation per element. */
+@keyframes float-particle {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: var(--o-min, 0.15);
+  }
+  50% {
+    transform: translate3d(var(--fx, 12px), var(--fy, -18px), 0);
+    opacity: var(--o-max, 0.6);
+  }
+}
+
+@keyframes trace {
+  0% {
+    stroke-dashoffset: 240;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -240;
+    opacity: 0;
+  }
+}
