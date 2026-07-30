@@ -1,5 +1,8 @@
 # Forensic Face Reconstruction & Identification System
 
+# Introduction
+The Forensic Face Reconstruction and Identification System is designed to assist police officers by digitally reconstructing suspect faces from witness descriptions and supporting future face matching capabilities
+
 Frontend for a forensic reconstruction platform used by law enforcement to turn
 a witness account into a usable facial likeness within the same session.
 
