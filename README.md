@@ -6,6 +6,25 @@ The Forensic Face Reconstruction and Identification System is designed to assist
 Frontend for a forensic reconstruction platform used by law enforcement to turn
 a witness account into a usable facial likeness within the same session.
 
+# System Workflow
+
+Officer Login
+      ↓
+Case Registration
+      ↓
+Witness Description
+(Text/Voice)
+      ↓
+Description Processing
+      ↓
+Facial Feature Extraction
+      ↓
+3D Face Reconstruction
+      ↓
+Review & Corrections
+      ↓
+Finalize & Save
+
 # Technical Specification
 
 The proposed system is being developed using a modern AI and full-stack technology stack. The frontend is built with React.js, TypeScript, and Tailwind CSS to provide an interactive and responsive user interface, while FastAPI serves as the backend framework for high-performance API development. PostgreSQL is used for structured data management, and JWT ensures secure authentication. The AI pipeline is developed using PyTorch along with computer vision libraries such as OpenCV, MTCNN, ArcFace (InsightFace), and MediaPipe for facial feature detection, embedding generation, and future face recognition capabilities. Three.js, React Three Fiber, and Blender are utilized for realistic 3D facial reconstruction and visualization. Additional technologies including Axios, Zustand, Git, and GitHub support efficient API communication, state management, and version control, enabling the development of a scalable, secure, and production-ready forensic face reconstruction system.
