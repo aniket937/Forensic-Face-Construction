@@ -25,6 +25,18 @@ Review & Corrections
       ↓
 Finalize & Save
 
+# Objectives
+
+1) To develop an AI-assisted system that reconstructs realistic 3D facial models from structured witness descriptions to support criminal investigations.
+
+2)To provide law enforcement officers with an intuitive platform for collecting, processing, and managing witness statements and investigation details digitally.
+
+3)To automate the facial feature extraction and reconstruction process, reducing dependence on manual forensic sketching and improving reconstruction consistency.
+
+4)To build a scalable and secure architecture that supports future integration of AI-based face recognition, criminal database matching, and advanced forensic analytics.
+
+5)To enhance the efficiency and accuracy of suspect identification by generating realistic facial reconstructions that assist investigators in narrowing down potential suspects.
+
 # Technical Specification
 
 The proposed system is being developed using a modern AI and full-stack technology stack. The frontend is built with React.js, TypeScript, and Tailwind CSS to provide an interactive and responsive user interface, while FastAPI serves as the backend framework for high-performance API development. PostgreSQL is used for structured data management, and JWT ensures secure authentication. The AI pipeline is developed using PyTorch along with computer vision libraries such as OpenCV, MTCNN, ArcFace (InsightFace), and MediaPipe for facial feature detection, embedding generation, and future face recognition capabilities. Three.js, React Three Fiber, and Blender are utilized for realistic 3D facial reconstruction and visualization. Additional technologies including Axios, Zustand, Git, and GitHub support efficient API communication, state management, and version control, enabling the development of a scalable, secure, and production-ready forensic face reconstruction system.
