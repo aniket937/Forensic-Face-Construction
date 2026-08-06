@@ -29,13 +29,15 @@ Finalize & Save
 
 1) To develop an AI-assisted system that reconstructs realistic 3D facial models from structured witness descriptions to support criminal investigations.
 
-2)To provide law enforcement officers with an intuitive platform for collecting, processing, and managing witness statements and investigation details digitally.
+2) To provide law enforcement officers with an intuitive platform for collecting, processing, and managing witness statements and investigation details digitally.
 
-3)To automate the facial feature extraction and reconstruction process, reducing dependence on manual forensic sketching and improving reconstruction consistency.
+3) To automate the facial feature extraction and reconstruction process, reducing dependence on manual forensic sketching and improving reconstruction consistency.
 
-4)To build a scalable and secure architecture that supports future integration of AI-based face recognition, criminal database matching, and advanced forensic analytics.
+4) To build a scalable and secure architecture that supports future integration of AI-based face recognition, criminal database matching, and advanced forensic analytics.
 
-5)To enhance the efficiency and accuracy of suspect identification by generating realistic facial reconstructions that assist investigators in narrowing down potential suspects.
+5) To enhance the efficiency and accuracy of suspect identification by generating realistic facial reconstructions that assist investigators in narrowing down potential suspects.
+
+
 
 # Technical Specification
 
