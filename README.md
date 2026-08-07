@@ -37,6 +37,16 @@ Finalize & Save
 
 5) To enhance the efficiency and accuracy of suspect identification by generating realistic facial reconstructions that assist investigators in narrowing down potential suspects.
 
+# Major Challenges
+
+1) Accurate Witness Descriptions – Witnesses may forget or inaccurately describe facial features, affecting reconstruction quality.
+2) Natural Language Understanding – Converting free-text or voice descriptions into precise facial attributes is a challenging NLP task.
+3) Realistic 3D Face Generation – Combining multiple facial attributes into a natural-looking and anatomically correct 3D face without distortions.
+4) Limited Training Data – There is no large public dataset that directly maps witness descriptions to corresponding 3D facial models, requiring custom dataset creation.
+5) High Computational Requirements – Training deep learning models for face reconstruction and recognition requires high-performance CUDA-enabled GPUs.
+6) Attribute Ambiguity – Terms like "medium nose" or "sharp jawline" can be interpreted differently by different people, making standardized reconstruction difficult.
+7) Scalability and Future Integration – Designing a modular architecture that supports future AI models, criminal databases, and real-time face matching without major redesign.
+8) Privacy and Security – Protecting sensitive case information, witness details, and generated facial data through secure authentication and data handling.
 
 
 # Technical Specification
