@@ -48,6 +48,10 @@ Finalize & Save
 7) Scalability and Future Integration – Designing a modular architecture that supports future AI models, criminal databases, and real-time face matching without major redesign.
 8) Privacy and Security – Protecting sensitive case information, witness details, and generated facial data through secure authentication and data handling.
 
+# Need in System 
+
+There is a need for a Forensic Face Reconstruction and Identification System because traditional suspect-sketch methods can be time-consuming and depend heavily on the availability and skill of forensic artists. Witnesses may remember different facial features but may find it difficult to communicate them precisely. Our system aims to provide police officers with a digital, structured, and interactive method to record witness descriptions and convert those descriptions into a realistic facial reconstruction. This can help investigators visualize and document a potential suspect more efficiently, while also providing a foundation for future AI-based facial identification and matching.
+
 
 # Technical Specification
 
