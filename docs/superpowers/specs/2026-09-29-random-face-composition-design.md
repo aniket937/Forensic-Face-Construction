@@ -19,6 +19,8 @@ reuses existing images and does **not** use a generative model.
 - Optional flags: `--seed` (reproduce a specific face), `--out` (output path),
   `--include-mustach` / `--no-mustach` and `--include-more` / `--no-more`
   to force or disable those two bands (default: each present ~50% of the time).
+- Witness-page display of the composed face after submit (see
+  "Witness-page integration") — demo wiring only, no trait-matching.
 - Reuses `ml/imaging.py` for ink extraction.
 - Does NOT modify any source image, dataset split, or existing ML pipeline.
 
@@ -105,6 +107,9 @@ sample faces.
   and 'more' variably present, output has no dead margins.
 - Command to smoke test determinism: run twice with the same `--seed`, verify
   identical output file bytes.
+- Witness page integration: after entering any traits and clicking "Generate
+  face" in the dev server, the composed face appears in the viewport; existing
+  tests (`scripts/generation.test.ts`) still pass.
 
 ## Known limitations
 
@@ -119,4 +124,23 @@ sample faces.
 
 - No generative/AI model for new parts.
 - No use of the `01-12` filled render files.
-- No browser/UI integration in this phase.
+- No trait-matching between the witness's 59 inputs and the composed face:
+  the composed face is a random demo, independent of what was entered.
+
+## Witness-page integration
+
+The composed face is shown on the Witness Description page after the officer
+enters traits and clicks submit.
+
+- Page: `src/pages/dashboard/WitnessDescriptionPage.tsx`
+- Currently the "Generate face" button (`DescriptionForm.tsx`) builds a 3D
+  `GeneratedHead` from the 59 trait values in the right-hand
+  `ReconstructionViewport`.
+- Change: after submission, the randomly composed 2D face is displayed in that
+  same viewport area, replacing (or shown alongside) the 3D head. The
+  composition is independent of the entered traits.
+- The frontend needs a way to get a composed face. Initial approach: expose a
+  small endpoint or static asset path that `compose_face.py` produces, and
+  fetch/display it in the viewport. Exact mechanism (generated PNG path served,
+  or a tiny dev endpoint that runs the script) is decided in the implementation
+  plan, defaulting to the simplest option that works in `npm run dev`.
