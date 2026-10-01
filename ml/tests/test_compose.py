@@ -1,9 +1,13 @@
+import hashlib
+import random
+
 import numpy as np
 from pathlib import Path
 from PIL import Image
 
-from ml.compose_face import fit_to_box, load_ink_layer
+from ml.compose_face import compose, fit_to_box, load_ink_layer, pick_components
 from ml.imaging import crop_ink, SKETCH, RENDER
+from ml.layout import SLOT_ORDER
 
 
 def _tmp_png(tmp_path, rgba):
@@ -52,6 +56,59 @@ def test_fit_to_box_preserves_aspect():
     h, w = out.shape[:2]
     assert round(w / h, 2) == round(100 / 200, 2)
     assert w <= 50 and h <= 100
+
+
+def _make_source(tmp_dir, n=3, size=(60, 70)):
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    for slot in SLOT_ORDER:
+        folder = tmp_dir / slot.name
+        folder.mkdir(exist_ok=True)
+        for i in range(n):
+            rgba = np.full((size[1], size[0], 4), 255, dtype=np.uint8)
+            rgba[10 : size[1] - 10, 8 : size[0] - 8] = [25, 25, 25, 255]
+            Image.fromarray(rgba).save(folder / f"Group {i:02d}.png")
+
+
+def test_pick_components_respects_force_flags():
+    src = Path("/tmp/force_flags_src")
+    _make_source(src)
+    rng = random.Random(7)
+    picks = pick_components(src, rng, include_mustach=True, include_more=False)
+    names = set(picks)
+    assert "mustach" in names
+    assert "more" not in names
+    for slot in SLOT_ORDER:
+        if slot.default_present == 1.0:
+            assert slot.name in names, slot.name
+
+
+def test_compose_saves_png_and_metadata():
+    src = Path("/tmp/compose_src")
+    _make_source(src)
+    out = Path("/tmp/compose_out.png")
+    path, meta = compose(src, seed=3, include_mustach=True, include_more=True, out=out)
+    assert path.exists()
+    im = Image.open(path)
+    assert im.size[0] > 0 and im.size[1] > 0
+    assert not meta.get("blank", True)
+    assert meta["seed"] == 3
+    assert Path(meta["out"]) == out
+
+
+def test_compose_deterministic_same_seed():
+    src = Path("/tmp/compose_det_src")
+    _make_source(src)
+    a, _ = compose(src, seed=11, out=Path("/tmp/det_a.png"))
+    b, _ = compose(src, seed=11, out=Path("/tmp/det_b.png"))
+    assert hashlib.sha256(a.read_bytes()).digest() == hashlib.sha256(b.read_bytes()).digest()
+
+
+def test_compose_differs_between_seeds():
+    src = Path("/tmp/compose_diff_src")
+    _make_source(src)
+    a, _ = compose(src, seed=1, out=Path("/tmp/diff_a.png"))
+    b, _ = compose(src, seed=2, out=Path("/tmp/diff_b.png"))
+    assert a.read_bytes() != b.read_bytes()
 
 
 if __name__ == "__main__":
