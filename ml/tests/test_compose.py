@@ -111,6 +111,25 @@ def test_compose_differs_between_seeds():
     assert a.read_bytes() != b.read_bytes()
 
 
+def test_compose_tightens_blank_margins():
+    src = Path("/tmp/compose_tighten_src")
+    _make_source(src, size=(60, 200))  # tall, narrow — lots of horizontal dead space
+    out = Path("/tmp/compose_tighten_out.png")
+    _, meta = compose(src, seed=5, include_mustach=True, include_more=True, out=out)
+    with Image.open(out) as im:
+        width, height = im.size
+    assert not meta.get("blank", True)
+    assert width < 420, f"expected tightened width < 420, got {width}"
+
+
+def test_compose_reports_blank_when_no_ink():
+    src = Path("/tmp/compose_blank_src")
+    src.mkdir(parents=True, exist_ok=True)
+    out = Path("/tmp/compose_blank_out.png")
+    _, meta = compose(src, seed=9, out=out)
+    assert meta["blank"] is True, "a source dir with no components must report blank"
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):

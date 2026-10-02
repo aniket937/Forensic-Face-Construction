@@ -95,7 +95,8 @@ def tighten(canvas: np.ndarray, margin_px: int = 8) -> tuple[np.ndarray, bool]:
     """Crop canvas to the ink bounding box plus margin. Returns ``(crop, has_ink)``."""
     from ml.imaging import content_bbox
 
-    box = content_bbox(canvas[..., 3] > 0)
+    ink = canvas[..., :3].min(axis=2) < 250
+    box = content_bbox(ink)
     if box is None:
         return canvas, False
     x0, y0, x1, y1 = box
