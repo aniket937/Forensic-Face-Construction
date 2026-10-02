@@ -65,8 +65,19 @@ def _make_source(tmp_dir, n=3, size=(60, 70)):
         folder.mkdir(exist_ok=True)
         for i in range(n):
             rgba = np.full((size[1], size[0], 4), 255, dtype=np.uint8)
-            rgba[10 : size[1] - 10, 8 : size[0] - 8] = [25, 25, 25, 255]
+            v = 25 + 30 * i
+            rgba[10 : size[1] - 10, 8 : size[0] - 8] = [v, v, v, 255]
             Image.fromarray(rgba).save(folder / f"Group {i:02d}.png")
+
+
+def _clear_slot(src, name):
+    folder = src / name
+    for entry in folder.iterdir():
+        if entry.is_dir():
+            entry.rmdir()
+        else:
+            entry.unlink()
+    return folder
 
 
 def test_pick_components_respects_force_flags():
@@ -80,6 +91,15 @@ def test_pick_components_respects_force_flags():
     for slot in SLOT_ORDER:
         if slot.default_present == 1.0:
             assert slot.name in names, slot.name
+
+
+def test_pick_components_choice_varies_by_seed():
+    src = Path("/tmp/pick_varies_src")
+    _make_source(src)
+    a = pick_components(src, random.Random(1), include_mustach=True, include_more=True)
+    b = pick_components(src, random.Random(2), include_mustach=True, include_more=True)
+    assert set(a) == set(b)
+    assert any(a[name] != b[name] for name in a), "the seed must drive which file is picked"
 
 
 def test_compose_saves_png_and_metadata():
@@ -128,6 +148,28 @@ def test_compose_reports_blank_when_no_ink():
     out = Path("/tmp/compose_blank_out.png")
     _, meta = compose(src, seed=9, out=out)
     assert meta["blank"] is True, "a source dir with no components must report blank"
+
+
+def test_compose_skips_corrupt_file():
+    src = Path("/tmp/compose_corrupt_src")
+    _make_source(src)
+    folder = _clear_slot(src, "hair")
+    (folder / "Group 00.png").write_bytes(b"not a real png")
+    out = Path("/tmp/compose_corrupt_out.png")
+    path, meta = compose(src, seed=10, include_mustach=True, include_more=True, out=out)
+    assert meta["picks"]["hair"].endswith("Group 00.png"), "the corrupt file must actually be picked"
+    assert path.exists() and not meta.get("blank", True)
+
+
+def test_compose_ignores_non_png_group_entries():
+    src = Path("/tmp/compose_nonpng_src")
+    _make_source(src)
+    folder = _clear_slot(src, "hair")
+    (folder / "Group 00.png").write_bytes(b"not a real png")
+    (folder / "Group !notes").mkdir(exist_ok=True)
+    out = Path("/tmp/compose_nonpng_out.png")
+    path, meta = compose(src, seed=9, include_mustach=True, include_more=True, out=out)
+    assert path.exists() and not meta.get("blank", True)
 
 
 if __name__ == "__main__":

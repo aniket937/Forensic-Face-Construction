@@ -127,13 +127,21 @@ def compose(
         path = picks.get(name)
         if path is None:
             continue
-        layer = load_ink_layer(path)
+        try:
+            layer = load_ink_layer(path)
+        except (OSError, ValueError):
+            layer = None
         if layer is None:
-            candidates = sorted(p for p in (source_dir / name).iterdir() if p.name.startswith("Group"))
+            candidates = sorted(
+                p for p in (source_dir / name).iterdir() if p.name.startswith("Group") and p.suffix == ".png"
+            )
             if not candidates:
                 continue
             retry = rng.choice(candidates)
-            layer = load_ink_layer(retry)
+            try:
+                layer = load_ink_layer(retry)
+            except (OSError, ValueError):
+                continue
             if layer is None:
                 continue
         band_h = y1 - y0
