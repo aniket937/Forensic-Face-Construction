@@ -49,7 +49,7 @@ export function ComposedFaceCard({ runKey }: { runKey: string | number }) {
           Random sketch composite
         </h2>
         <span className="text-[0.625rem] tracking-[0.14em] text-parchment-faint uppercase">
-          Demo — not your trait values
+          Demo. Not your trait values
         </span>
       </div>
 
