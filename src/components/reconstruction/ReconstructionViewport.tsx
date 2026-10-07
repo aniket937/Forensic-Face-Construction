@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn'
 import { Button } from '@/components/ui/Button'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { EmptyStateMark } from '@/components/ui/EmptyState'
+import { ComposedFaceCard } from '@/components/reconstruction/ComposedFaceCard'
 import { GeneratedHead } from '@/components/visual/head/GeneratedHead'
 import { STEP_LABEL, applicableSteps } from '@/components/visual/head/assembly'
 import type { AssemblyStep } from '@/components/visual/head/assembly'
@@ -245,6 +246,11 @@ export function ReconstructionViewport({
           )}
         </AnimatePresence>
       </div>
+
+      {/* Composed-face demo card */}
+      {complete && description && (
+        <ComposedFaceCard key={description.seed} runKey={description.seed} />
+      )}
 
       {/* ---- Summary and controls ---- */}
       <AnimatePresence mode="wait">
