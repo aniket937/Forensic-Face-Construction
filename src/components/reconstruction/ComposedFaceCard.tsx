@@ -67,7 +67,10 @@ export function ComposedFaceCard({ runKey }: { runKey: string | number }) {
           />
         )}
         {state === 'error' && (
-          <p className="max-w-sm text-center text-[0.8125rem] text-parchment-mute">
+          <p
+            role="alert"
+            className="max-w-sm text-center text-[0.8125rem] text-parchment-mute"
+          >
             The composed face could not be generated. Is the ML Python
             environment available? Try restarting the dev server with
             <span className="font-mono text-parchment-dim"> ML_PYTHON</span> set.
