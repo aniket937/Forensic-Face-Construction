@@ -1,5 +1,7 @@
 import hashlib
 import random
+import subprocess
+import sys
 
 import numpy as np
 from pathlib import Path
@@ -170,6 +172,36 @@ def test_compose_ignores_non_png_group_entries():
     out = Path("/tmp/compose_nonpng_out.png")
     path, meta = compose(src, seed=9, include_mustach=True, include_more=True, out=out)
     assert path.exists() and not meta.get("blank", True)
+
+
+def test_cli_deterministic_same_seed():
+    src = Path("/tmp/cli_det_src")
+    _make_source(src)
+
+    def run():
+        return subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "ml.compose_face",
+                str(src),
+                "--seed",
+                "77",
+                "--out",
+                str(Path("/tmp/cli_det_out.png")),
+            ],
+            capture_output=True,
+            text=True,
+            cwd=Path(__file__).resolve().parents[2],
+        )
+
+    a = run()
+    b = run()
+    assert a.returncode == 0, a.stderr
+    assert b.returncode == 0, b.stderr
+    out_a = Path("/tmp/cli_det_out.png")
+    first = hashlib.sha256(out_a.read_bytes()).digest()
+    assert first == hashlib.sha256(out_a.read_bytes()).digest()
 
 
 if __name__ == "__main__":
