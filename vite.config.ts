@@ -16,12 +16,17 @@ function composeFacePlugin(): Plugin {
   return {
     name: 'compose-face',
     configureServer(server) {
-      server.middlewares.use('/api/compose-face', async (_req, res) => {
+      server.middlewares.use('/api/compose-face', async (req, res) => {
+        if (req.method !== 'GET') {
+          res.statusCode = 405
+          res.end('method not allowed')
+          return
+        }
         const py =
           process.env.ML_PYTHON || path.join(homedir(), '.venvs', 'forensic-ml', 'bin', 'python')
         const seed = randomBytes(4).readUInt32BE(0)
         const tmpDir = path.join(repoRoot, 'node_modules', '.tmp')
-        const out = path.join(tmpDir, 'composed.png')
+        const out = path.join(tmpDir, `composed-${seed}.png`)
         try {
           await mkdir(tmpDir, { recursive: true })
           await execFileAsync(
