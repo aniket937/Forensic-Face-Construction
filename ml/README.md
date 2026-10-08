@@ -207,6 +207,9 @@ The default output goes to `artifacts/faces/face_<timestamp>.png` and the path i
 printed. `--out` overrides it. It never modifies, renames, or re-saves a source
 image.
 
+The same seed against the same source directory always produces byte-identical
+output; changing the folder changes the face even with the same seed.
+
 Unit tests (plain scripts, no pytest):
 
 ```bash

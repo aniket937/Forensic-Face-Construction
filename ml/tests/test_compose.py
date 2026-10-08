@@ -197,6 +197,8 @@ def test_cli_deterministic_same_seed():
 
     out_a = Path("/tmp/cli_det_a.png")
     out_b = Path("/tmp/cli_det_b.png")
+    out_a.unlink(missing_ok=True)
+    out_b.unlink(missing_ok=True)
     a = run(out_a)
     b = run(out_b)
     assert a.returncode == 0, a.stderr
