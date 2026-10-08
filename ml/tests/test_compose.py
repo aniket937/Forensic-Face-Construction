@@ -178,7 +178,7 @@ def test_cli_deterministic_same_seed():
     src = Path("/tmp/cli_det_src")
     _make_source(src)
 
-    def run():
+    def run(out: Path):
         return subprocess.run(
             [
                 sys.executable,
@@ -188,20 +188,22 @@ def test_cli_deterministic_same_seed():
                 "--seed",
                 "77",
                 "--out",
-                str(Path("/tmp/cli_det_out.png")),
+                str(out),
             ],
             capture_output=True,
             text=True,
             cwd=Path(__file__).resolve().parents[2],
         )
 
-    a = run()
-    b = run()
+    out_a = Path("/tmp/cli_det_a.png")
+    out_b = Path("/tmp/cli_det_b.png")
+    a = run(out_a)
+    b = run(out_b)
     assert a.returncode == 0, a.stderr
     assert b.returncode == 0, b.stderr
-    out_a = Path("/tmp/cli_det_out.png")
-    first = hashlib.sha256(out_a.read_bytes()).digest()
-    assert first == hashlib.sha256(out_a.read_bytes()).digest()
+    assert hashlib.sha256(out_a.read_bytes()).digest() == hashlib.sha256(
+        out_b.read_bytes()
+    ).digest()
 
 
 if __name__ == "__main__":
