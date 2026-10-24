@@ -1,8 +1,8 @@
 """Random face composition from line-art components.
 
 Builds one face per call by picking one ``Group*.png`` from each component
-folder, extracting its ink layer, and pasting the layers into their layout
-bands on a white canvas. Deterministic image composition — no generative model.
+folder and compositing them in anatomical positions anchored to the head.
+Deterministic image composition — no generative model.
 """
 
 from __future__ import annotations
@@ -15,8 +15,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from ml.imaging import crop_ink, detect_family, load_rgba
-from ml.layout import CANVAS_HEIGHT, CANVAS_WIDTH, SLOT_ORDER, band_bounds
+from ml.imaging import load_rgba
+from ml.layout import CANVAS_HEIGHT, CANVAS_WIDTH, SLOT_ORDER
 
 
 def load_ink_layer(path: str | Path, margin: float = 0.03) -> np.ndarray | None:
@@ -25,6 +25,8 @@ def load_ink_layer(path: str | Path, margin: float = 0.03) -> np.ndarray | None:
     Ink pixels keep their original stroke colour; everything else is
     transparent (alpha 0). Returns ``None`` for a blank image.
     """
+    from ml.imaging import crop_ink, detect_family
+
     rgba = load_rgba(path)
     family = detect_family(rgba)
     cropped = crop_ink(rgba, family, margin)
@@ -91,6 +93,52 @@ def paste_centered(canvas: np.ndarray, layer: np.ndarray, y0: int, y1: int) -> N
     canvas[y : y + h, x : x + w, 3] = 255
 
 
+def _ink_layer_rgba(path: Path, thresh: int = 200) -> np.ndarray | None:
+    """Extract dark-on-white ink as RGBA layer."""
+    try:
+        rg = np.asarray(load_rgba(path))[..., :3]
+    except Exception:
+        return None
+    ink = rg.min(axis=2) < thresh
+    if not ink.any():
+        return None
+    out = np.full((rg.shape[0], rg.shape[1], 4), 0, dtype=np.uint8)
+    out[..., :3] = 30
+    out[ink, 3] = 255
+    return out
+
+
+def _scale_layer(layer: np.ndarray, tw: float | None = None, th: float | None = None) -> np.ndarray:
+    iw, ih = layer.shape[1], layer.shape[0]
+    if tw is not None:
+        sc = tw / iw
+    elif th is not None:
+        sc = th / ih
+    else:
+        return layer
+    nw, nh = max(8, int(iw * sc)), max(8, int(ih * sc))
+    return np.asarray(Image.fromarray(layer).resize((nw, nh), Image.LANCZOS), dtype=np.uint8)
+
+
+def _paste(canvas: np.ndarray, layer: np.ndarray, cx: int, cy: int) -> None:
+    ih, iw = layer.shape[:2]
+    x0, x1 = int(cx - iw / 2), int(cx + iw / 2)
+    y0, y1 = int(cy - ih / 2), int(cy + ih / 2)
+    H, W = canvas.shape[:2]
+    a = layer[..., 3:4].astype(np.float32) / 255.0
+    sy0, sy1 = max(0, y0), min(H, y1)
+    sx0, sx1 = max(0, x0), min(W, x1)
+    ly0, ly1 = max(0, -y0), ih - max(0, y1 - H)
+    lx0, lx1 = max(0, -x0), iw - max(0, x1 - W)
+    if sy1 <= sy0 or sx1 <= sx0 or ly1 <= ly0 or lx1 <= lx0:
+        return
+    sub = canvas[sy0:sy1, sx0:sx1]
+    s = layer[ly0:ly1, lx0:lx1]
+    if sub.shape[:2] != s.shape[:2]:
+        return
+    sub[..., :3] = (s[..., :3] * a[: sub.shape[0], : sub.shape[1]] + sub[..., :3].astype(np.float32) * (1.0 - a[: sub.shape[0], : sub.shape[1]])).astype(np.uint8)
+
+
 def tighten(canvas: np.ndarray, margin_px: int = 8) -> tuple[np.ndarray, bool]:
     """Crop canvas to the ink bounding box plus margin. Returns ``(crop, has_ink)``."""
     from ml.imaging import content_bbox
@@ -123,30 +171,57 @@ def compose(
     picks = pick_components(source_dir, rng, include_mustach, include_more)
 
     canvas = np.full((CANVAS_HEIGHT, CANVAS_WIDTH, 4), 255, dtype=np.uint8)
-    for name, y0, y1 in band_bounds():
-        path = picks.get(name)
+    cx = CANVAS_WIDTH // 2
+
+    def _get_layer(slot: str):
+        path = picks.get(slot)
         if path is None:
-            continue
+            return None
+        layer = _ink_layer_rgba(path)
+        if layer is not None:
+            return layer
+        # retry with another candidate
+        candidates = sorted(p for p in (source_dir / slot).iterdir() if p.name.startswith("Group") and p.suffix == ".png")
+        if not candidates:
+            return None
+        retry = rng.choice(candidates)
         try:
-            layer = load_ink_layer(path)
-        except (OSError, ValueError):
-            layer = None
-        if layer is None:
-            candidates = sorted(
-                p for p in (source_dir / name).iterdir() if p.name.startswith("Group") and p.suffix == ".png"
-            )
-            if not candidates:
-                continue
-            retry = rng.choice(candidates)
-            try:
-                layer = load_ink_layer(retry)
-            except (OSError, ValueError):
-                continue
-            if layer is None:
-                continue
-        band_h = y1 - y0
-        fitted = fit_to_box(layer, CANVAS_WIDTH, band_h)
-        paste_centered(canvas, fitted, y0, y0 + band_h)
+            return _ink_layer_rgba(retry)
+        except Exception:
+            return None
+
+    # hair back
+    hair = _get_layer("hair")
+    if hair is not None:
+        _paste(canvas, _scale_layer(hair, th=420), cx, 210)
+
+    # head
+    head = _get_layer("head")
+    if head is not None:
+        head_scaled = _scale_layer(head, th=300)
+        _paste(canvas, head_scaled, cx, 255)
+        ha = head_scaled[..., 3] > 0
+        if ha.any():
+            ys, xs = np.where(ha)
+            top, bot = ys.min(), ys.max()
+            ih = head_scaled.shape[0]
+            face_top = 255 - ih // 2 + top
+            face_h = bot - top
+            face_w = ih * 0.72
+
+            def yf(f): return int(face_top + f * face_h)
+
+            for slot, fr_y, fw_ratio in [
+                ("eyebrows", 0.30, 0.50),
+                ("eyes", 0.40, 0.55),
+                ("nose", 0.52, 0.26),
+                ("mustach", 0.62, 0.45),
+                ("lips", 0.72, 0.44),
+                ("more", 0.75, 0.60),
+            ]:
+                layer = _get_layer(slot)
+                if layer is not None:
+                    _paste(canvas, _scale_layer(layer, tw=fw_ratio * face_w), cx, yf(fr_y))
 
     final, has_ink = tighten(canvas)
 
