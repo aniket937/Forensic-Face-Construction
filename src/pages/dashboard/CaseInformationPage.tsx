@@ -87,6 +87,14 @@ export default function CaseInformationPage() {
 
   const [errors, setErrors] = useState<CaseFieldErrors>({})
   const [submitted, setSubmitted] = useState(false)
+  const [lastCase, setLastCase] = useState<Partial<CaseDraft> | null>(() => {
+    try {
+      const saved = localStorage.getItem('lastCaseInfo')
+      return saved ? JSON.parse(saved) : null
+    } catch {
+      return null
+    }
+  })
 
   const set = useCallback(
     <K extends keyof CaseDraft>(key: K, value: CaseDraft[K]) => {
