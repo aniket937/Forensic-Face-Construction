@@ -56,6 +56,18 @@ export default function WitnessDescriptionPage() {
       if (img) {
         img.src = '/prototype_anchor.png?t=' + Date.now()
       }
+      const fname = document.querySelector('#sketch-filename') as HTMLElement
+      if (fname) {
+        // Find latest in face_previews
+        fetch('/face_previews/').then(r => r.text()).then(html => {
+          const matches = html.match(/face_\d+\.png/g)
+          if (matches && matches.length) {
+            fname.textContent = matches[matches.length - 1]
+          }
+        }).catch(() => {
+          fname.textContent = 'face_' + Date.now() + '.png'
+        })
+      }
     }
     window.addEventListener('face-generated', handler)
     return () => window.removeEventListener('face-generated', handler)

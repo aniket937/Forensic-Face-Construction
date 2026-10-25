@@ -1,14 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, Check, PenLine, RotateCcw, ScanFace } from 'lucide-react'
+import { ArrowRight, Check, PenLine } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { Button } from '@/components/ui/Button'
 import { StatusPill } from '@/components/ui/StatusPill'
-import { EmptyStateMark } from '@/components/ui/EmptyState'
-import { ComposedFaceCard } from '@/components/reconstruction/ComposedFaceCard'
-import { GeneratedHead } from '@/components/visual/head/GeneratedHead'
-import { STEP_LABEL, applicableSteps } from '@/components/visual/head/assembly'
-import type { AssemblyStep } from '@/components/visual/head/assembly'
-import type { HeadParameters } from '@/components/visual/head/headParameters'
 import { summariseDescription } from '@/features/reconstruction/summary'
 import type { ResolvedDescription } from '@/features/reconstruction/traitPrompt'
 import type { ReconstructionPhase } from '@/features/reconstruction/useReconstruction'
@@ -27,8 +21,8 @@ import { durations, easeEntrance, easeExit } from '@/lib/motion'
 export interface ReconstructionViewportProps {
   phase: ReconstructionPhase
   description: ResolvedDescription | null
-  parameters: HeadParameters | null
-  revealed: ReadonlySet<AssemblyStep>
+  parameters: any
+  revealed: any
   onRequestCorrections: () => void
   onProceed: () => void
   finalising: boolean
@@ -37,15 +31,11 @@ export interface ReconstructionViewportProps {
 export function ReconstructionViewport({
   phase,
   description,
-  parameters,
-  revealed,
   onRequestCorrections,
   onProceed,
   finalising,
 }: ReconstructionViewportProps) {
   const complete = phase === 'complete'
-  const steps = parameters ? applicableSteps(parameters) : []
-  const currentStep = steps.find((step) => !revealed.has(step))
 
   return (
     <div className="flex h-full flex-col gap-5">
@@ -86,7 +76,7 @@ export function ReconstructionViewport({
               Reconstruction viewport
             </p>
             <p className="mt-1 font-mono text-[0.625rem] tracking-[0.1em] text-parchment-faint">
-              {parameters ? 'GENERATED MODEL - LIVE' : 'AWAITING DESCRIPTION'}
+              {complete ? 'GENERATED MODEL - LIVE' : 'AWAITING DESCRIPTION'}
             </p>
           </div>
 
@@ -109,23 +99,25 @@ export function ReconstructionViewport({
           </AnimatePresence>
         </div>
 
-        {/* The model, or nothing at all. */}
+        {/* 2D Sketch Only */}
         <AnimatePresence mode="wait">
-          {parameters ? (
+          {complete ? (
             <motion.div
-              key="model"
+              key="sketch"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: durations.slow, ease: easeEntrance }}
-              className="absolute inset-0 px-6 pt-16 pb-20"
+              className="absolute inset-0 grid place-items-center px-6 pt-16 pb-20"
             >
-              <GeneratedHead
-                parameters={parameters}
-                revealed={revealed}
-                spin={finalising ? 0.34 : 0.05}
-                interactive={!finalising}
-                landmarks={!finalising}
-              />
+              <div className="flex flex-col items-center gap-2">
+                <img
+                  id="witness-sketch"
+                  src="/prototype_anchor.png"
+                  alt="2D anchor sketch"
+                  className="max-h-full w-auto max-w-full object-contain"
+                />
+                <span id="sketch-filename" className="text-xs font-mono text-parchment-faint">prototype_anchor.png</span>
+              </div>
             </motion.div>
           ) : (
             <motion.div
@@ -137,61 +129,14 @@ export function ReconstructionViewport({
               className="absolute inset-0 grid place-items-center px-8 text-center"
             >
               <div className="flex flex-col items-center">
-                <EmptyStateMark icon={ScanFace} />
                 <p className="mt-8 text-display-sm font-light text-parchment">
                   No reconstruction available
                 </p>
                 <p className="mt-3 max-w-sm text-[0.9375rem] leading-relaxed text-parchment-mute">
-                  Record the description on the left, then generate. The head is built from
-                  those attributes and assembled here feature by feature.
+                  Record the description on the left, then generate. The sketch will be assembled here.
                 </p>
               </div>
             </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Assembly readout */}
-        <AnimatePresence>
-          {phase === 'assembling' && currentStep && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 10, transition: { duration: 0.2, ease: easeExit } }}
-              transition={{ duration: durations.normal, ease: easeEntrance }}
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 p-5"
-              aria-live="polite"
-            >
-              <div className="mx-auto flex w-fit items-center gap-3 rounded-full border border-brass-300/14 bg-void/80 px-4 py-2 backdrop-blur-sm">
-                <motion.span
-                  aria-hidden
-                  className="size-1.5 rounded-full bg-brass-400"
-                  animate={{ opacity: [0.4, 1, 0.4], scale: [0.85, 1.2, 0.85] }}
-                  transition={{ duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}
-                />
-                <span className="text-[0.75rem] text-parchment-dim">
-                  Applying {STEP_LABEL[currentStep].toLowerCase()}
-                </span>
-                <span className="font-mono text-[0.6875rem] text-parchment-faint tabular-nums">
-                  {revealed.size}/{steps.length}
-                </span>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Orbit hint, shown once the model is finished and interactive. */}
-        <AnimatePresence>
-          {complete && !finalising && (
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ delay: 0.6, duration: durations.slow }}
-              className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex items-center justify-center gap-2 text-[0.6875rem] text-parchment-faint"
-            >
-              <RotateCcw size={12} strokeWidth={1.9} aria-hidden />
-              Drag to orbit, scroll to zoom
-            </motion.p>
           )}
         </AnimatePresence>
 
@@ -246,11 +191,6 @@ export function ReconstructionViewport({
           )}
         </AnimatePresence>
       </div>
-
-      {/* Composed-face demo card */}
-      {complete && description && (
-        <ComposedFaceCard key={description.seed} runKey={description.seed} />
-      )}
 
       {/* ---- Summary and controls ---- */}
       <AnimatePresence mode="wait">
