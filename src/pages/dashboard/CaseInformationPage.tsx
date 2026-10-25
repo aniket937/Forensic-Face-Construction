@@ -119,6 +119,8 @@ export default function CaseInformationPage() {
     }
 
     setSubmitted(true)
+    try { localStorage.setItem('lastCaseInfo', JSON.stringify(draft)) } catch {}
+    setLastCase(draft)
     registerCase(draft)
     navigate('/dashboard/witness')
   }
@@ -127,6 +129,15 @@ export default function CaseInformationPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-7">
+      {lastCase && Object.values(lastCase).some(v => v) && (
+        <button
+          type="button"
+          onClick={() => { setDraft({...EMPTY_DRAFT, ...lastCase} as CaseDraft); setErrors({}); }}
+          className="w-fit text-xs text-brass-400 hover:text-brass-300 -mb-2"
+        >
+          Autofill from last filled values
+        </button>
+      )}
       {/* ---- Breadcrumb and title ---- */}
       <header>
         <nav aria-label="Breadcrumb">
