@@ -112,7 +112,7 @@ export function ReconstructionViewport({
               <div className="flex flex-col items-center gap-2">
                 <img
                   id="witness-sketch"
-                  src="/prototype_anchor.png"
+                  src={"/prototype_anchor.png?t=" + Date.now()}
                   alt="2D anchor sketch"
                   className="max-h-full w-auto max-w-full object-contain"
                 />

@@ -95,7 +95,22 @@ export default function WitnessDescriptionPage() {
     try { localStorage.setItem('lastWitnessTraits', JSON.stringify(traits)) } catch {}
     setLastTraits(traits)
     // Generate random face from dataset
-    fetch('/api/generate-face', { method: 'POST' }).catch(() => {})
+    fetch('/api/generate-face', { method: 'POST' })
+      .then(() => {
+        const img = document.querySelector('#witness-sketch') as HTMLImageElement
+        if (img) img.src = '/prototype_anchor.png?t=' + Date.now()
+        const fname = document.querySelector('#sketch-filename') as HTMLElement
+        if (fname) {
+          fetch('/face_previews/').then(r => r.text()).then(html => {
+            const matches = html.match(/face_\d+\.png/g)
+            if (matches && matches.length) fname.textContent = matches[matches.length - 1]
+          }).catch(() => {
+            fname.textContent = 'face_' + Date.now() + '.png'
+          })
+        }
+        window.dispatchEvent(new Event('face-generated'))
+      })
+      .catch(() => {})
   }, [reconstruction, traits])
 
   const handleCorrections = useCallback(() => {
