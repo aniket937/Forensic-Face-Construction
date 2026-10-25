@@ -106,8 +106,6 @@ export const TRAIT_BY_ID: Record<TraitId, TraitDefinition> = TRAITS.reduce(
   {} as Record<TraitId, TraitDefinition>,
 )
 
-)
-
 export const EMPTY_TRAITS: TraitValues = TRAITS.reduce((values, trait) => {
   values[trait.id] = ''
   return values
@@ -169,44 +167,16 @@ export const TRAIT_COUNT = TRAITS.length
  */
 export const EXAMPLE_TRAITS: TraitValues = {
   faceShape: 'Oval',
-  forehead: 'Broad',
   hair: 'Thick',
-  hairColour: 'Black',
   hairLength: 'Short',
   hairStyle: 'Side part',
   eyebrows: 'Thick and straight',
   eyes: 'Almond-shaped',
-  eyeColour: 'Dark brown',
-  nose: 'Medium length with rounded tip',
-  noseBridge: 'Straight',
-  nostrils: 'Medium',
-  cheeks: 'Slightly full',
-  cheekbones: 'High',
+  nose: 'Medium length',
+  lips: 'Medium thickness',
   jawline: 'Sharp',
   chin: 'Rounded',
-  lips: 'Medium thickness',
-  mouth: 'Average width',
-  teeth: 'Normal',
-  skinTone: 'Wheatish',
-  skinTexture: 'Smooth',
-  facialHair: 'Light stubble',
-  moustache: 'Thin',
-  beard: 'Short boxed beard',
-  ears: 'Visible',
-  earSize: 'Medium',
-  earShape: 'Rounded',
-  neck: 'Average',
-  scars: 'None',
-  moles: 'Small mole below left eye',
-  birthmarks: 'None',
-  wrinkles: 'None',
-  freckles: 'None',
-  glasses: 'None',
-  accessories: 'None',
   age: '28',
   gender: 'Male',
-  ethnicity: 'Indian',
-  expression: 'Neutral',
-  headShape: 'Slightly elongated',
-  overallNotes: 'Looks athletic and healthy.',
+  facialHair: 'None',
 }
