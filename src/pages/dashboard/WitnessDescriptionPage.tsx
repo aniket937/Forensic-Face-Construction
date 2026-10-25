@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronRight, ScanFace, TriangleAlert } from 'lucide-react'
@@ -42,6 +42,17 @@ export default function WitnessDescriptionPage() {
 
   const reconstruction = useReconstruction()
 
+  useEffect(() => {
+    const handler = () => {
+      const img = document.querySelector('#witness-sketch') as HTMLImageElement
+      if (img) {
+        img.src = '/prototype_anchor.png?t=' + Date.now()
+      }
+    }
+    window.addEventListener('face-generated', handler)
+    return () => window.removeEventListener('face-generated', handler)
+  }, [])
+
   const setTrait = useCallback((id: TraitId, value: string) => {
     setTraits((current) => ({ ...current, [id]: value }))
     // Clear a field's error the moment the officer starts correcting it.
@@ -61,6 +72,8 @@ export default function WitnessDescriptionPage() {
     }
 
     reconstruction.generate(traits)
+    // Generate random face from dataset
+    fetch('/api/generate-face', { method: 'POST' }).catch(() => {})
   }, [reconstruction, traits])
 
   const handleCorrections = useCallback(() => {
