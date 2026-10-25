@@ -69,9 +69,25 @@ export default function WitnessDescriptionPage() {
         })
       }
     }
-    window.addEventListener('face-generated', handler)
-    return () => window.removeEventListener('face-generated', handler)
-  }, [])
+      useEffect(() => {
+    // Skip if recently generated via button (throttle 2s)
+    if (window.__lastFaceGen > Date.now() - 2000) {
+      return
+    }
+    // Only generate if form has no errors and traits changed
+    const hasErrors = Object.keys(reconstruction.errors ?? {}).length > 0
+    if (!hasErrors) {
+      reconstruction.generate(traits)
+      fetch('/api/generate-face', { method: 'POST' })
+        .then(() => {
+          window.dispatchEvent(new Event('face-generated'))
+        })
+        .catch(() => {
+          window.dispatchEvent(new Event('face-generated'))
+        }
+    }
+    window.__lastFaceGen = Date.now()
+  }, [traits])
 
   const setTrait = useCallback((id: TraitId, value: string) => {
     setTraits((current) => ({ ...current, [id]: value }))
