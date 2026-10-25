@@ -198,7 +198,7 @@ export function deriveParameters(description: ResolvedDescription): HeadParamete
   const t: ResolvedTraits = description.resolved
   const seed = description.seed
 
-  const lower = (id: keyof ResolvedTraits) => t[id].toLowerCase()
+  const lower = (id: keyof ResolvedTraits) => (t[id] || '').toLowerCase()
 
   const faceShape = lower('faceShape')
   const headShape = lower('headShape')
@@ -569,7 +569,7 @@ export function deriveParameters(description: ResolvedDescription): HeadParamete
        result from looking manufactured, and stated asymmetries add to it. */
     asymmetry: clamp(
       0.35 +
-        (has(t.scars.toLowerCase(), /^(?!none)/) ? 0.2 : 0) +
+        (has((t.scars || '').toLowerCase(), /^(?!none)/) ? 0.2 : 0) +
         Math.abs(jitterFor(seed, 'asymmetry', 0.5)),
       0,
       1,
