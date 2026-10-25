@@ -54,7 +54,7 @@ export function summariseDescription(description: ResolvedDescription): string[]
 export function subjectLine(description: ResolvedDescription): string {
   const stated = new Set(description.statedFields)
 
-  const gender = stated.has('gender') ? description.resolved.gender.toLowerCase() : null
+  const gender = stated.has('gender') && description.resolved.gender ? description.resolved.gender.toLowerCase() : null
   const age = stated.has('age') ? description.resolved.age : null
 
   const who =

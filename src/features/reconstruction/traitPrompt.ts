@@ -55,7 +55,7 @@ function readAge(values: TraitValues): number {
 }
 
 function readMasculine(values: TraitValues): number {
-  const gender = values.gender.trim().toLowerCase()
+  const gender = values.gender?.trim()?.toLowerCase() || ''
   if (/^m|male|man|boy/.test(gender) && !/female|woman/.test(gender)) return 1
   if (/female|woman|girl/.test(gender)) return 0
   return 0.5
