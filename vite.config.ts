@@ -50,6 +50,35 @@ function composeFacePlugin(): Plugin {
           res.end('compose_face failed')
         }
       })
+
+      server.middlewares.use('/api/generate-face', async (req, res) => {
+        if (req.method !== 'POST' && req.method !== 'GET') {
+          res.statusCode = 405
+          res.end('method not allowed')
+          return
+        }
+        const py =
+          process.env.ML_PYTHON || path.join(homedir(), '.venvs', 'forensic-ml', 'bin', 'python')
+        try {
+          await execFileAsync(
+            py,
+            ['ml/generate_to_previews.py'],
+            {
+              cwd: repoRoot,
+              timeout: 60_000,
+              env: { ...process.env, PYTHONPATH: repoRoot },
+            },
+          )
+          const png = await readFile(path.join(repoRoot, 'public', 'prototype_anchor.png'))
+          res.setHeader('Content-Type', 'image/png')
+          res.setHeader('Cache-Control', 'no-store')
+          res.end(png)
+        } catch (err) {
+          console.error('[generate-face] failed:', err)
+          res.statusCode = 500
+          res.end('generate_face failed')
+        }
+      })
     },
   }
 }
@@ -81,3 +110,5 @@ export default defineConfig({
     },
   },
 })
+
+// Add endpoint to generate random face
