@@ -37,6 +37,14 @@ export default function WitnessDescriptionPage() {
   const { addReconstruction, activeCase, clearActiveCase } = useCaseSession()
 
   const [traits, setTraits] = useState<TraitValues>(EMPTY_TRAITS)
+  const [lastTraits, setLastTraits] = useState<TraitValues | null>(() => {
+    try {
+      const saved = localStorage.getItem('lastWitnessTraits')
+      return saved ? JSON.parse(saved) : null
+    } catch {
+      return null
+    }
+  })
   const [errors, setErrors] = useState<TraitErrors>({})
   const [finalising, setFinalising] = useState(false)
 
@@ -72,6 +80,8 @@ export default function WitnessDescriptionPage() {
     }
 
     reconstruction.generate(traits)
+    try { localStorage.setItem('lastWitnessTraits', JSON.stringify(traits)) } catch {}
+    setLastTraits(traits)
     // Generate random face from dataset
     fetch('/api/generate-face', { method: 'POST' }).catch(() => {})
   }, [reconstruction, traits])
@@ -230,6 +240,15 @@ export default function WitnessDescriptionPage() {
       {/* ---- Workstation ---- */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         <div className="flex flex-col gap-6 lg:col-span-5">
+          {lastTraits && Object.values(lastTraits).some(v => v) && (
+            <button
+              type="button"
+              onClick={() => { setTraits(lastTraits); setErrors({}); }}
+              className="w-fit text-xs text-brass-400 hover:text-brass-300 -mb-3"
+            >
+              Autofill from last filled values
+            </button>
+          )}
           <DescriptionForm
             values={traits}
             onChange={setTrait}
@@ -279,3 +298,4 @@ export default function WitnessDescriptionPage() {
     </div>
   )
 }
+
