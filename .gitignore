@@ -41,5 +41,3 @@ __pycache__/
 *.sw?
 .superpowers/
 
-# Generated faces
-/generated_faces/
