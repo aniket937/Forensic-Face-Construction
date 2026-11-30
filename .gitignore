@@ -17,7 +17,7 @@ dist-ssr
 /Face Sketch Elements/
 
 # Derived data and model artefacts (regenerate/train via ml/run_all.sh).
-/dataset/
+
 /artifacts/
 ml/.cache/
 

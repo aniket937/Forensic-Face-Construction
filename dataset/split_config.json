@@ -1,0 +1,27 @@
+{
+  "assigned": {
+    "test": 28,
+    "train": 121,
+    "valid": 27
+  },
+  "class_counts": {
+    "eyebrows": 24,
+    "eyes": 24,
+    "hair": 24,
+    "head": 20,
+    "lips": 24,
+    "more": 12,
+    "mustach": 24,
+    "nose": 24
+  },
+  "family_aware": true,
+  "folds": 5,
+  "grouping": true,
+  "groups": 100,
+  "mode": "copy",
+  "seed": 20260928,
+  "source": "/mnt/d/Projects/Forensic face/FINAL YEAR PROJECT/Face Sketch Elements",
+  "test_fraction": 0.15,
+  "train_fraction": 0.7,
+  "valid_fraction": 0.15
+}
