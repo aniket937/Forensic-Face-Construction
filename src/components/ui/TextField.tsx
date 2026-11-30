@@ -14,14 +14,12 @@ import { durations, easeEntrance } from '@/lib/motion'
    optional password reveal, hint and error - with the label, description and
    validity wired to the input by id so no caller has to think about it.
 
-   The floating label is driven by `:placeholder-shown` rather than React
-   state. A single-space placeholder means the label sits inline while the
-   field is empty and rises the moment there is a value - including values the
-   browser autofills, which a state-driven label would miss entirely.
+   The floating label is driven by `:placeholder-shown` and value/focus state.
+   For native date/time pickers, label stays raised to avoid visual collision.
    ========================================================================= */
 
 export interface TextFieldProps
-  extends Omit<ComponentPropsWithoutRef<'input'>, 'placeholder' | 'size'> {
+  extends Omit<ComponentPropsWithoutRef<'input'>, 'size'> {
   label: string
   icon?: LucideIcon
   /** Persistent helper text. Replaced by `error` when one is present. */
@@ -29,10 +27,31 @@ export interface TextFieldProps
   error?: string | null
   /** Adds a show/hide toggle. Only meaningful with `type="password"`. */
   revealable?: boolean
+  'data-field'?: string
+  multiline?: boolean
+  rows?: number
 }
 
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
-  { label, icon: Icon, hint, error, revealable = false, type = 'text', className, id, ...rest },
+  {
+    label,
+    icon: Icon,
+    hint,
+    error,
+    revealable = false,
+    type = 'text',
+    className,
+    id,
+    'data-field': dataField,
+    multiline,
+    rows = 3,
+    value,
+    defaultValue,
+    placeholder,
+    onFocus,
+    onBlur,
+    ...rest
+  },
   ref,
 ) {
   const generatedId = useId()
@@ -41,13 +60,75 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
   const errorId = `${generatedId}-error`
 
   const [revealed, setRevealed] = useState(false)
+  const [isFocused, setIsFocused] = useState(false)
 
   const invalid = Boolean(error)
   const describedBy = invalid ? errorId : hint ? hintId : undefined
   const resolvedType = revealable && revealed ? 'text' : type
 
+  const hasValue = value !== undefined && value !== null && value !== '' ? true : Boolean(defaultValue)
+  const isDateTime = type === 'date' || type === 'time'
+  const isRaised = isFocused || hasValue || isDateTime
+
+  if (multiline) {
+    return (
+      <div data-field={dataField} className={cn('flex flex-col gap-2', className)}>
+        <label
+          htmlFor={inputId}
+          className="px-1 text-[0.6875rem] font-medium tracking-[0.08em] text-parchment-mute uppercase"
+        >
+          {label}
+        </label>
+        <textarea
+          id={inputId}
+          rows={rows}
+          value={value as string | number | readonly string[] | undefined}
+          defaultValue={defaultValue as string | number | readonly string[] | undefined}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
+          onChange={rest.onChange as unknown as React.ChangeEventHandler<HTMLTextAreaElement>}
+          placeholder={placeholder}
+          disabled={rest.disabled}
+          required={rest.required}
+          className={cn(controlSurface(invalid), 'min-h-28 resize-y p-4 text-[0.9375rem] leading-relaxed')}
+        />
+        <AnimatePresence mode="wait" initial={false}>
+          {invalid ? (
+            <motion.p
+              key="error"
+              id={errorId}
+              role="alert"
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: durations.fast, ease: easeEntrance }}
+              className="flex items-start gap-1.5 px-1 text-[0.75rem] leading-relaxed text-alert"
+            >
+              <TriangleAlert size={13} strokeWidth={2} aria-hidden className="mt-0.5 shrink-0" />
+              {error}
+            </motion.p>
+          ) : hint ? (
+            <motion.p
+              key="hint"
+              id={hintId}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: durations.fast }}
+              className="px-1 text-[0.75rem] leading-relaxed text-parchment-faint"
+            >
+              {hint}
+            </motion.p>
+          ) : null}
+        </AnimatePresence>
+      </div>
+    )
+  }
+
   return (
-    <div className={cn('flex flex-col gap-2', className)}>
+    <div data-field={dataField} className={cn('flex flex-col gap-2', className)}>
       <div className="group/field relative">
         {Icon && (
           <Icon
@@ -68,15 +149,22 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           ref={ref}
           id={inputId}
           type={resolvedType}
-          /* A space, not empty: `:placeholder-shown` only matches when a
-             placeholder exists, and a visible one would collide with the
-             floating label. */
-          placeholder=" "
+          value={value}
+          defaultValue={defaultValue}
+          placeholder={isRaised ? placeholder || ' ' : ' '}
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
+          onFocus={(e) => {
+            setIsFocused(true)
+            onFocus?.(e)
+          }}
+          onBlur={(e) => {
+            setIsFocused(false)
+            onBlur?.(e)
+          }}
           className={cn(
             controlSurface(invalid),
-            'peer h-[3.75rem] pt-6 pb-2 text-[0.9375rem]',
+            'peer h-[3.75rem] pt-6 pb-2 text-[0.9375rem] [color-scheme:dark]',
             Icon ? 'pl-11' : 'pl-4',
             revealable ? 'pr-12' : 'pr-4',
           )}
@@ -90,19 +178,16 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
             'text-[0.9375rem] text-parchment-faint',
             'transition-[transform,color,font-size] duration-[var(--duration-normal)] ease-standard',
             Icon ? 'left-11' : 'left-4',
-            /* Raised state: any value present, or the field focused. */
-            'peer-not-placeholder-shown:-translate-y-[1.55rem]',
-            'peer-not-placeholder-shown:text-[0.6875rem]',
-            'peer-not-placeholder-shown:font-medium',
-            'peer-not-placeholder-shown:tracking-[0.08em]',
-            'peer-not-placeholder-shown:uppercase',
-            'peer-focus:-translate-y-[1.55rem]',
-            'peer-focus:text-[0.6875rem]',
-            'peer-focus:font-medium',
-            'peer-focus:tracking-[0.08em]',
-            'peer-focus:uppercase',
+            /* Raised state: any value present, focused, or date/time */
+            isRaised
+              ? '-translate-y-[1.55rem] text-[0.6875rem] font-medium tracking-[0.08em] uppercase'
+              : 'peer-not-placeholder-shown:-translate-y-[1.55rem] peer-not-placeholder-shown:text-[0.6875rem] peer-not-placeholder-shown:font-medium peer-not-placeholder-shown:tracking-[0.08em] peer-not-placeholder-shown:uppercase peer-focus:-translate-y-[1.55rem] peer-focus:text-[0.6875rem] peer-focus:font-medium peer-focus:tracking-[0.08em] peer-focus:uppercase',
             invalid
-              ? 'peer-focus:text-alert peer-not-placeholder-shown:text-alert/85'
+              ? 'text-alert/85 peer-focus:text-alert'
+              : isRaised
+              ? isFocused
+                ? 'text-brass-500'
+                : 'text-parchment-mute'
               : 'peer-focus:text-brass-500 peer-not-placeholder-shown:text-parchment-mute',
           )}
         >
@@ -112,7 +197,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         {revealable && (
           <button
             type="button"
-            onClick={() => setRevealed((value) => !value)}
+            onClick={() => setRevealed((val) => !val)}
             aria-label={revealed ? 'Hide password' : 'Show password'}
             aria-pressed={revealed}
             className={cn(
@@ -181,17 +266,18 @@ export interface TextareaFieldProps
   label: string
   hint?: ReactNode
   error?: string | null
+  'data-field'?: string
 }
 
 export const TextareaField = forwardRef<HTMLTextAreaElement, TextareaFieldProps>(
-  function TextareaField({ label, hint, error, className, id, ...rest }, ref) {
+  function TextareaField({ label, hint, error, className, id, 'data-field': dataField, ...rest }, ref) {
     const generatedId = useId()
     const fieldId = id ?? generatedId
     const messageId = `${generatedId}-message`
     const invalid = Boolean(error)
 
     return (
-      <div className={cn('flex flex-col gap-2', className)}>
+      <div data-field={dataField} className={cn('flex flex-col gap-2', className)}>
         <label
           htmlFor={fieldId}
           className="px-1 text-[0.6875rem] font-medium tracking-[0.08em] text-parchment-mute uppercase"

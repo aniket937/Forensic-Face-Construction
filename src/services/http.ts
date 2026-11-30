@@ -1,19 +1,19 @@
 /* ============================================================================
    HTTP transport.
 
-   A thin wrapper over `fetch` for the FastAPI backend that will sit behind
+   A thin wrapper over `fetch` for the FastAPI backend that sits behind
    this frontend:
 
-       React + Vite  →  FastAPI  →  AI engine
+       React + Vite  →  FastAPI  →  AI engine / MongoDB
 
-   Nothing in the app calls this directly. Feature services own their own
-   endpoints and expose a domain interface; this only handles the mechanics
-   every one of them would otherwise repeat - base URL, JSON encoding, error
-   normalisation and timeouts.
+   Handles base URL resolution, JSON encoding, error normalization,
+   and configurable timeouts.
    ========================================================================= */
 
-/** Empty in this phase: no backend is running, so no service uses it yet. */
-export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? ''
+export const API_BASE_URL: string =
+  import.meta.env.VITE_API_BASE_URL !== undefined
+    ? import.meta.env.VITE_API_BASE_URL
+    : ''
 
 export class ApiError extends Error {
   readonly status: number
@@ -33,19 +33,14 @@ export interface RequestOptions {
   timeoutMs?: number
 }
 
-const DEFAULT_TIMEOUT_MS = 20_000
+const DEFAULT_TIMEOUT_MS = 30_000
 
 async function request<TResponse>(
   path: string,
   init: RequestInit,
   options: RequestOptions = {},
 ): Promise<TResponse> {
-  if (!API_BASE_URL) {
-    throw new ApiError(
-      'No API base URL is configured. Set VITE_API_BASE_URL to point at the FastAPI service.',
-      0,
-    )
-  }
+  const baseUrl = API_BASE_URL || ''
 
   // Compose the caller's signal with our own timeout, so either can abort.
   const controller = new AbortController()
@@ -56,7 +51,7 @@ async function request<TResponse>(
   options.signal?.addEventListener('abort', () => controller.abort(), { once: true })
 
   try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
+    const response = await fetch(`${baseUrl}${path}`, {
       ...init,
       signal: controller.signal,
       headers: { Accept: 'application/json', ...init.headers },
@@ -65,11 +60,13 @@ async function request<TResponse>(
     if (!response.ok) {
       // FastAPI reports validation and business errors as `{ detail: ... }`.
       const detail = await response.json().catch(() => undefined)
-      throw new ApiError(
-        typeof detail?.detail === 'string' ? detail.detail : response.statusText,
-        response.status,
-        detail,
-      )
+      let message = response.statusText
+      if (typeof detail?.detail === 'string') {
+        message = detail.detail
+      } else if (Array.isArray(detail?.detail) && detail.detail.length > 0) {
+        message = detail.detail.map((d: { msg?: string }) => d.msg ?? '').filter(Boolean).join(', ')
+      }
+      throw new ApiError(message || 'Request failed', response.status, detail)
     }
 
     if (response.status === 204) return undefined as TResponse
@@ -83,14 +80,28 @@ export const http = {
   get: <T>(path: string, options?: RequestOptions) =>
     request<T>(path, { method: 'GET' }, options),
 
-  post: <T>(path: string, body: unknown, options?: RequestOptions) =>
+  post: <T>(path: string, body?: unknown, options?: RequestOptions) =>
     request<T>(
       path,
       {
         method: 'POST',
+        headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      },
+      options,
+    ),
+
+  patch: <T>(path: string, body: unknown, options?: RequestOptions) =>
+    request<T>(
+      path,
+      {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       },
       options,
     ),
+
+  delete: <T>(path: string, options?: RequestOptions) =>
+    request<T>(path, { method: 'DELETE' }, options),
 }

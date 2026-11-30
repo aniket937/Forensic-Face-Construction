@@ -412,3 +412,86 @@ also be forced on from Settings.
   remains, rebound to individual attributes rather than to a paragraph. It
   needs Chrome, Edge or Safari; Firefox has no Web Speech API, and the form
   says so rather than showing a microphone that does nothing.
+
+## Anonymous Face Generator Module
+
+An independent, isolated feature allowing authorized officers to generate synthetic 2D human facial approximations from natural language or structured descriptions using the Stability AI Image Core REST API.
+
+### Key Characteristics & Isolation
+- **Decoupled from Investigations**: Does not link to cases, FIR registers, witness statements, or suspect files.
+- **No Biometric Matching**: Does not perform ArcFace matching, criminal registry searches, or identity recognition.
+- **Collision-Safe References**: Server-allocated sequential references formatted as AF-YYYY-XXXXXX (e.g. AF-2026-000001) via atomic MongoDB sequence counters.
+- **Dedicated Storage**: High-resolution generated PNG images are streamed directly from MongoDB GridFS through an authorized backend endpoint.
+
+### Workflow & Routes
+
+`
+Dashboard ("GENERATE ANONYMOUS FACE" button)
+       ?
+Page A: /anonymous-faces/:anonymousId/describe
+       ? (Generate Face)
+Page B: /anonymous-faces/:anonymousId/generating
+       ? (Completed)
+Page C: /anonymous-faces/:anonymousId/result
+`
+
+| Route | Purpose |
+| --- | --- |
+| /anonymous-faces/:anonymousId/describe | Natural language and structured trait entry with client and server validation. |
+| /anonymous-faces/:anonymousId/generating | Polished forensic status indicator tracking actual backend synthesis stages. |
+| /anonymous-faces/:anonymousId/result | High-resolution image viewport, trait review, download action, and regeneration. |
+
+### Backend API Endpoints
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST | /api/anonymous-faces | Create draft record and allocate sequential reference number (AF-2026-XXXXXX). |
+| GET | /api/anonymous-faces/{id} | Retrieve record details and description. |
+| PATCH | /api/anonymous-faces/{id} | Save or edit facial description (max 4000 characters). |
+| POST | /api/anonymous-faces/{id}/generate | Synthesize 2D face with Stability AI Core, store image in GridFS, update status. |
+| GET | /api/anonymous-faces/{id}/result | Fetch generation status, prompt, version count, and metadata. |
+| GET | /api/anonymous-faces/{id}/image | Stream binary PNG from GridFS. |
+| DELETE | /api/anonymous-faces/{id} | Delete record and remove stored GridFS file. |
+
+### Environment Configuration
+
+Configure STABILITY_API_KEY in the root .env file (never commit .env to Git):
+
+`env
+MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.90e6xgo.mongodb.net/?retryWrites=true&w=majority
+DATABASE_NAME=forensic_face
+STABILITY_API_KEY=replace_with_your_key
+`
+
+In .env.example, keep placeholder only:
+`env
+STABILITY_API_KEY=replace_with_your_new_key
+`
+
+### Running the Services
+
+**1. Start the FastAPI Backend**:
+`ash
+uvicorn backend.app:app --reload --port 8000
+`
+
+**2. Start the Vite Frontend**:
+`ash
+npm run dev
+`
+
+### Automated Testing (Zero-Cost / Mocked)
+
+The automated test suite mocks Stability AI API calls to prevent any billable usage or credit consumption:
+
+`ash
+python backend/tests/test_anonymous_faces.py
+`
+
+Checks:
+- Sequential collision-safe reference number allocation.
+- Pydantic description validation (rejects blank/excessive input).
+- Prompt builder with forensic parameters and negative prompts.
+- Stability AI service error mapping (401 auth, 402 quota, 429 rate limit, timeouts, network).
+- API key masking in error messages and logs.
+- Draft creation, update, generation, regeneration (version counter increment), GridFS storage, image streaming, and deletion.

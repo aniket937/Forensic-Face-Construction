@@ -5,9 +5,7 @@ import type { ComponentType } from 'react'
    Route table.
 
    Declared as data so navigation, the command palette and the document title
-   can all read from one place. Every route is code-split: the landing page's
-   WebGL work should never be in the bundle a user downloads to reach the
-   sign-in screen, and the portal should never be in the public bundle at all.
+   can all read from one place. Every route is code-split.
    ========================================================================= */
 
 export interface RouteDefinition {
@@ -31,17 +29,17 @@ export const PORTAL_ROUTES: RouteDefinition[] = [
   {
     path: 'case',
     Component: lazy(() => import('@/pages/dashboard/CaseInformationPage')),
-    title: 'Case information · Investigation Portal',
+    title: 'Case Registration · Investigation Portal',
   },
   {
     path: 'witness',
     Component: lazy(() => import('@/pages/dashboard/WitnessDescriptionPage')),
-    title: 'Witness description · Investigation Portal',
+    title: 'Witness Description · Investigation Portal',
   },
   {
     path: 'faces',
     Component: lazy(() => import('@/pages/dashboard/GeneratedFacesPage')),
-    title: 'Generated faces · Investigation Portal',
+    title: 'Recent Generated Faces · Investigation Portal',
   },
   {
     path: 'settings',
@@ -67,10 +65,7 @@ export function titleForPath(pathname: string): string {
 
 /**
  * The transition group a path belongs to.
- *
- * Moving between portal sections must not remount the dashboard shell - the
- * sidebar and header stay put and only the outlet animates - so every
- * `/dashboard/*` path shares one group.
+ * Moving between portal sections must not remount the dashboard shell.
  */
 export function routeGroup(pathname: string): string {
   return pathname.startsWith('/dashboard') ? 'portal' : pathname

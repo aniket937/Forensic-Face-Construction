@@ -69,14 +69,33 @@ function composeFacePlugin(): Plugin {
               env: { ...process.env, PYTHONPATH: repoRoot },
             },
           )
+          // Read the generated face with cache-busting
           const png = await readFile(path.join(repoRoot, 'public', 'prototype_anchor.png'))
           res.setHeader('Content-Type', 'image/png')
           res.setHeader('Cache-Control', 'no-store')
           res.end(png)
         } catch (err) {
           console.error('[generate-face] failed:', err)
-          res.statusCode = 500
-          res.end('generate_face failed')
+          // Fallback: generate a fresh face
+          try {
+            await execFileAsync(
+              py,
+              ['ml/generate_to_previews.py'],
+              {
+                cwd: repoRoot,
+                timeout: 60_000,
+                env: { ...process.env, PYTHONPATH: repoRoot },
+              },
+            )
+            const png = await readFile(path.join(repoRoot, 'public', 'prototype_anchor.png'))
+            res.setHeader('Content-Type', 'image/png')
+            res.setHeader('Cache-Control', 'no-store')
+            res.end(png)
+          } catch (err2) {
+            console.error('[generate-face] fallback failed:', err2)
+            res.statusCode = 500
+            res.end('generate_face failed')
+          }
         }
       })
     },
@@ -86,6 +105,14 @@ function composeFacePlugin(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss(), composeFacePlugin()],
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+      },
+    },
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -110,5 +137,3 @@ export default defineConfig({
     },
   },
 })
-
-// Add endpoint to generate random face

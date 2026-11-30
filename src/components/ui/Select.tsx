@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, TriangleAlert } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { controlSurface } from './controlSurface'
 import { durations, easeEntrance, easeExit } from '@/lib/motion'
@@ -32,11 +33,16 @@ export interface SelectProps<T extends string> {
   value: T | ''
   onChange: (value: T) => void
   options: readonly SelectOption<T>[]
+  label?: string
   placeholder?: string
   id?: string
   invalid?: boolean
+  error?: string | null
+  hint?: ReactNode
+  required?: boolean
   disabled?: boolean
   'aria-describedby'?: string
+  'data-field'?: string
   className?: string
 }
 
@@ -44,19 +50,29 @@ export function Select<T extends string>({
   value,
   onChange,
   options,
+  label,
   placeholder = 'Select an option',
   id,
   invalid = false,
+  error,
+  hint,
+  required = false,
   disabled = false,
   'aria-describedby': describedBy,
+  'data-field': dataField,
   className,
 }: SelectProps<T>) {
   const generatedId = useId()
   const triggerId = id ?? generatedId
   const listId = `${generatedId}-listbox`
+  const errorId = `${generatedId}-error`
+  const hintId = `${generatedId}-hint`
 
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
+
+  const isInvalid = invalid || Boolean(error)
+  const effectiveDescribedBy = isInvalid ? errorId : hint ? hintId : describedBy
 
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -196,105 +212,158 @@ export function Select<T extends string>({
   }
 
   return (
-    <div ref={containerRef} className={cn('relative', className)}>
-      <button
-        ref={triggerRef}
-        id={triggerId}
-        type="button"
-        role="combobox"
-        aria-expanded={open}
-        aria-controls={listId}
-        aria-haspopup="listbox"
-        aria-activedescendant={open && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
-        aria-describedby={describedBy}
-        aria-invalid={invalid || undefined}
-        disabled={disabled}
-        onClick={() => (open ? close() : openList())}
-        onKeyDown={handleKeyDown}
-        className={cn(
-          controlSurface(invalid),
-          'flex h-12 items-center justify-between gap-3 px-4 text-left text-[0.9375rem]',
-          open && 'border-brass-500/55 bg-abyss/65',
-        )}
-      >
-        <span className={cn('min-w-0 truncate', selected ? 'text-parchment' : 'text-parchment-faint/60')}>
-          {selected?.label ?? placeholder}
-        </span>
-
-        <ChevronDown
-          size={16}
-          strokeWidth={1.9}
-          aria-hidden
+    <div ref={containerRef} data-field={dataField} className={cn('relative flex flex-col gap-2', className)}>
+      <div className="relative">
+        <button
+          ref={triggerRef}
+          id={triggerId}
+          type="button"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-haspopup="listbox"
+          aria-activedescendant={open && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
+          aria-describedby={effectiveDescribedBy}
+          aria-invalid={isInvalid || undefined}
+          aria-required={required || undefined}
+          disabled={disabled}
+          onClick={() => (open ? close() : openList())}
+          onKeyDown={handleKeyDown}
           className={cn(
-            'shrink-0 text-parchment-faint transition-transform duration-[var(--duration-normal)] ease-standard',
-            open && 'rotate-180 text-brass-500',
+            controlSurface(isInvalid),
+            label
+              ? 'peer flex h-[3.75rem] items-center justify-between gap-3 pt-6 pb-2 pr-4 pl-4 text-left text-[0.9375rem]'
+              : 'flex h-12 items-center justify-between gap-3 px-4 text-left text-[0.9375rem]',
+            open && 'border-brass-500/55 bg-abyss/65',
           )}
-        />
-      </button>
+        >
+          <span className={cn('min-w-0 truncate', selected ? 'text-parchment' : 'text-parchment-faint/60')}>
+            {selected?.label ?? (label ? '' : placeholder)}
+          </span>
 
-      <AnimatePresence>
-        {open && (
-          <motion.ul
-            ref={listRef}
-            id={listId}
-            role="listbox"
-            aria-labelledby={triggerId}
-            initial={{ opacity: 0, y: -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.99, transition: { duration: 0.14, ease: easeExit } }}
-            transition={{ duration: durations.normal, ease: easeEntrance }}
+          <ChevronDown
+            size={16}
+            strokeWidth={1.9}
+            aria-hidden
             className={cn(
-              'surface-glass-solid absolute top-[calc(100%+0.5rem)] right-0 left-0 z-50',
-              'max-h-64 origin-top overflow-y-auto rounded-card py-1.5 shadow-lift',
+              'shrink-0 text-parchment-faint transition-transform duration-[var(--duration-normal)] ease-standard',
+              open && 'rotate-180 text-brass-500',
+            )}
+          />
+        </button>
+
+        {label && (
+          <label
+            htmlFor={triggerId}
+            onClick={() => triggerRef.current?.click()}
+            className={cn(
+              'pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 origin-left',
+              'text-[0.9375rem] text-parchment-faint',
+              'transition-[transform,color,font-size] duration-[var(--duration-normal)] ease-standard',
+              selected || open
+                ? '-translate-y-[1.55rem] text-[0.6875rem] font-medium tracking-[0.08em] uppercase text-brass-500'
+                : 'text-parchment-faint',
+              isInvalid && (selected || open) && 'text-alert/85',
             )}
           >
-            {options.map((option, index) => {
-              const active = index === activeIndex
-              const isSelected = option.value === value
-
-              return (
-                <li
-                  key={option.value}
-                  id={`${listId}-${index}`}
-                  role="option"
-                  aria-selected={isSelected}
-                  onClick={() => commit(index)}
-                  onPointerMove={() => setActiveIndex(index)}
-                  className={cn(
-                    'flex cursor-pointer items-start gap-3 px-4 py-2.5',
-                    'transition-colors duration-[var(--duration-fast)]',
-                    active ? 'bg-parchment/[0.07]' : 'bg-transparent',
-                  )}
-                >
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span
-                      className={cn(
-                        'truncate text-[0.875rem]',
-                        isSelected ? 'text-parchment' : 'text-parchment-dim',
-                      )}
-                    >
-                      {option.label}
-                    </span>
-                    {option.detail && (
-                      <span className="truncate text-[0.75rem] text-parchment-faint">
-                        {option.detail}
-                      </span>
-                    )}
-                  </span>
-
-                  {isSelected && (
-                    <Check
-                      size={15}
-                      strokeWidth={2.2}
-                      aria-hidden
-                      className="mt-0.5 shrink-0 text-brass-500"
-                    />
-                  )}
-                </li>
-              )
-            })}
-          </motion.ul>
+            {label}
+          </label>
         )}
+
+        <AnimatePresence>
+          {open && (
+            <motion.ul
+              ref={listRef}
+              id={listId}
+              role="listbox"
+              aria-labelledby={triggerId}
+              initial={{ opacity: 0, y: -6, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -4, scale: 0.99, transition: { duration: 0.14, ease: easeExit } }}
+              transition={{ duration: durations.normal, ease: easeEntrance }}
+              className={cn(
+                'surface-glass-solid absolute top-[calc(100%+0.5rem)] right-0 left-0 z-50',
+                'max-h-64 origin-top overflow-y-auto rounded-card py-1.5 shadow-lift',
+              )}
+            >
+              {options.map((option, index) => {
+                const active = index === activeIndex
+                const isSelected = option.value === value
+
+                return (
+                  <li
+                    key={option.value}
+                    id={`${listId}-${index}`}
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => commit(index)}
+                    onPointerMove={() => setActiveIndex(index)}
+                    className={cn(
+                      'flex cursor-pointer items-start gap-3 px-4 py-2.5',
+                      'transition-colors duration-[var(--duration-fast)]',
+                      active ? 'bg-parchment/[0.07]' : 'bg-transparent',
+                    )}
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span
+                        className={cn(
+                          'truncate text-[0.875rem]',
+                          isSelected ? 'text-parchment' : 'text-parchment-dim',
+                        )}
+                      >
+                        {option.label}
+                      </span>
+                      {option.detail && (
+                        <span className="truncate text-[0.75rem] text-parchment-faint">
+                          {option.detail}
+                        </span>
+                      )}
+                    </span>
+
+                    {isSelected && (
+                      <Check
+                        size={15}
+                        strokeWidth={2.2}
+                        aria-hidden
+                        className="mt-0.5 shrink-0 text-brass-500"
+                      />
+                    )}
+                  </li>
+                )
+              })}
+            </motion.ul>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <AnimatePresence mode="wait" initial={false}>
+        {error ? (
+          <motion.p
+            key="error"
+            id={errorId}
+            role="alert"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: durations.fast, ease: easeEntrance }}
+            className="flex items-start gap-1.5 px-1 text-[0.75rem] leading-relaxed text-alert"
+          >
+            <TriangleAlert size={13} strokeWidth={2} aria-hidden className="mt-0.5 shrink-0" />
+            {error}
+          </motion.p>
+        ) : hint ? (
+          <motion.p
+            key="hint"
+            id={hintId}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: durations.fast }}
+            className="px-1 text-[0.75rem] leading-relaxed text-parchment-faint"
+          >
+            {hint}
+          </motion.p>
+        ) : null}
       </AnimatePresence>
     </div>
   )

@@ -1,11 +1,10 @@
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowUpRight, SlidersHorizontal } from 'lucide-react'
+import { ArrowUpRight, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Reveal } from '@/components/ui/Reveal'
-import { StatusPill } from '@/components/ui/StatusPill'
 import { StatGrid } from '@/components/dashboard/StatGrid'
 import { QuickActions } from '@/components/dashboard/QuickActions'
 import { ReconstructionCollection } from '@/components/dashboard/ReconstructionCollection'
@@ -21,7 +20,7 @@ import { durations, easeEntrance } from '@/lib/motion'
 
    The shift overview. Ordered by what an officer arriving at the station
    actually needs: who they are and what the day looks like, then the figures,
-   then the three things they came here to do, then what has happened.
+   then the primary operational actions, and recent generated faces.
    ========================================================================= */
 
 export default function DashboardHome() {
@@ -80,8 +79,8 @@ export default function DashboardHome() {
         >
           <p className="measure text-[0.9375rem] leading-relaxed text-parchment-mute">
             {reconstructions.length === 0
-              ? 'No reconstructions are open. Start an intake when your witness is ready.'
-              : `You have ${reconstructions.length} reconstruction${reconstructions.length === 1 ? '' : 's'} open across the shift. ${officer.station}.`}
+              ? 'No reconstructions are open. Start a witness intake when ready.'
+              : `You have ${reconstructions.length} reconstruction${reconstructions.length === 1 ? '' : 's'} on file across active cases. ${officer.station}.`}
           </p>
         </motion.div>
       </header>
@@ -107,16 +106,14 @@ export default function DashboardHome() {
             id="recent-heading"
             title="Recent generated faces"
             aside={
-              reconstructions.length > 0 && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  iconAfter={ArrowUpRight}
-                  onClick={() => navigate('/dashboard/faces')}
-                >
-                  View all
-                </Button>
-              )
+              <Button
+                size="sm"
+                variant="ghost"
+                iconAfter={ArrowUpRight}
+                onClick={() => navigate('/dashboard/faces')}
+              >
+                View all generated faces
+              </Button>
             }
           />
 
@@ -140,20 +137,15 @@ export default function DashboardHome() {
    Section bar - heading plus optional trailing control, on one baseline.
    ---------------------------------------------------------------------- */
 
-function SectionBar({
-  id,
-  title,
-  aside,
-}: {
+interface SectionBarProps {
   id: string
   title: string
   aside?: React.ReactNode
-}) {
+}
+
+function SectionBar({ id, title, aside }: SectionBarProps) {
   return (
-    <Reveal
-      distance={14}
-      className="mb-5 flex items-center justify-between gap-4 min-h-9"
-    >
+    <Reveal className="mb-5 flex items-center justify-between gap-4 min-h-9">
       <h2
         id={id}
         className="text-[0.6875rem] font-medium tracking-[0.16em] text-parchment-faint uppercase"
@@ -166,8 +158,7 @@ function SectionBar({
 }
 
 /* -------------------------------------------------------------------------
-   SettingsShortcut - the small card the brief asks for, kept genuinely
-   useful by surfacing the two preferences most likely to be changed mid-shift.
+   SettingsShortcut - the small card surfacing interface preferences
    ---------------------------------------------------------------------- */
 
 function SettingsShortcut() {
@@ -191,22 +182,18 @@ function SettingsShortcut() {
         <div className="min-w-0">
           <h2 className="text-[0.9375rem] font-medium text-parchment">Settings</h2>
           <p className="mt-1.5 text-[0.8125rem] leading-relaxed text-parchment-mute">
-            Sidebar behaviour, clock precision and motion - plus what this build does
-            with your data.
+            Sidebar behaviour, clock precision, and system preferences.
           </p>
         </div>
       </div>
 
-      <div className="mt-5 flex items-center justify-between gap-3">
-        <StatusPill tone="neutral">Session scoped</StatusPill>
-
+      <div className="mt-6 flex justify-end">
         <Button
           size="sm"
           variant="secondary"
-          iconAfter={ArrowUpRight}
           onClick={() => navigate('/dashboard/settings')}
         >
-          Open settings
+          Open preferences
         </Button>
       </div>
     </Card>

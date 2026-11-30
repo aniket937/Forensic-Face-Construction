@@ -1,25 +1,19 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowRight,
   ChevronRight,
-  FileText,
-  Fingerprint,
-  MapPin,
-  ShieldCheck,
+  FolderPlus,
   TriangleAlert,
-  X,
 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { Field, TextInput, Textarea } from '@/components/ui/Field'
+import { StatusPill } from '@/components/ui/StatusPill'
+import { TextField, TextareaField } from '@/components/ui/TextField'
 import { Select } from '@/components/ui/Select'
 import type { SelectOption } from '@/components/ui/Select'
-import { StatusPill } from '@/components/ui/StatusPill'
-import { Reveal } from '@/components/ui/Reveal'
-import { OfficerAvatar } from '@/components/dashboard/OfficerAvatar'
 import { useAuth } from '@/session/authStore'
 import { useCaseSession } from '@/session/caseStore'
 import {
@@ -34,6 +28,7 @@ import type {
 } from '@/features/investigation/types'
 import { todayIso, validateCase } from '@/features/investigation/validation'
 import type { CaseFieldErrors } from '@/features/investigation/validation'
+import { caseService } from '@/services/caseService'
 import { durations, easeEntrance, easeExit } from '@/lib/motion'
 
 /* ============================================================================
@@ -63,6 +58,19 @@ const RELATIONSHIP_OPTIONS: SelectOption<WitnessRelationship>[] = (
   detail: WITNESS_RELATIONSHIP_DETAIL[value],
 }))
 
+const EMPTY_DRAFT: CaseDraft = {
+  firNumber: '',
+  title: '',
+  crimeType: '' as CrimeType,
+  incidentDate: '',
+  incidentTime: '',
+  location: '',
+  policeStation: '',
+  witnessName: '',
+  witnessRelationship: '' as WitnessRelationship,
+  notes: '',
+}
+
 export default function CaseInformationPage() {
   const navigate = useNavigate()
   const { officer } = useAuth()
@@ -73,20 +81,13 @@ export default function CaseInformationPage() {
   const [caseId] = useState(nextCaseId)
 
   const [draft, setDraft] = useState<CaseDraft>(() => ({
-    firNumber: '',
-    title: '',
-    crimeType: '' as CrimeType,
-    incidentDate: '',
-    incidentTime: '',
-    location: '',
+    ...EMPTY_DRAFT,
     policeStation: officer?.station ?? '',
-    witnessName: '',
-    witnessRelationship: '' as WitnessRelationship,
-    notes: '',
   }))
 
   const [errors, setErrors] = useState<CaseFieldErrors>({})
   const [submitted, setSubmitted] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [lastCase, setLastCase] = useState<Partial<CaseDraft> | null>(() => {
     try {
       const saved = localStorage.getItem('lastCaseInfo')
@@ -97,39 +98,55 @@ export default function CaseInformationPage() {
   })
 
   const set = useCallback(
-    <K extends keyof CaseDraft>(key: K, value: CaseDraft[K]) => {
+    <K extends keyof CaseDraft>(
+      key: K,
+      valueOrEvent: CaseDraft[K] | React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+    ) => {
+      const value =
+        typeof valueOrEvent === 'object' && valueOrEvent !== null && 'target' in valueOrEvent
+          ? (valueOrEvent.target.value as CaseDraft[K])
+          : (valueOrEvent as CaseDraft[K])
       setDraft((current) => ({ ...current, [key]: value }))
-      // Clear a field's error the moment the officer starts correcting it.
       setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current))
     },
     [],
   )
 
-  const errorCount = useMemo(
-    () => Object.values(errors).filter(Boolean).length,
-    [errors],
-  )
-
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (submitted) return
+    setSubmitted(true)
 
     const nextErrors = validateCase(draft)
     setErrors(nextErrors)
 
     const firstInvalid = Object.keys(nextErrors)[0]
     if (firstInvalid) {
-      // Take the officer straight to the field that needs attention.
       const field = document.querySelector<HTMLElement>(`[data-field="${firstInvalid}"]`)
       field?.scrollIntoView({ block: 'center', behavior: 'smooth' })
       field?.querySelector<HTMLElement>('input, textarea, button')?.focus()
       return
     }
 
-    setSubmitted(true)
-    try { localStorage.setItem('lastCaseInfo', JSON.stringify(draft)) } catch {}
+    setIsSubmitting(true)
+
+    try {
+      localStorage.setItem('lastCaseInfo', JSON.stringify(draft))
+    } catch {}
     setLastCase(draft)
-    registerCase(draft)
+
+    const record = registerCase(draft)
+
+    try {
+      await caseService.createCase(record)
+    } catch (err) {
+      console.warn('Backend database sync note (case saved in session):', err)
+    } finally {
+      setIsSubmitting(false)
+      navigate('/dashboard/witness')
+    }
+  }
+
+  const handleUseActiveCase = () => {
     navigate('/dashboard/witness')
   }
 
@@ -137,11 +154,14 @@ export default function CaseInformationPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-7">
-      {lastCase && Object.values(lastCase).some(v => v) && (
+      {lastCase && Object.values(lastCase).some((v) => v) && (
         <button
           type="button"
-          onClick={() => { setDraft({...EMPTY_DRAFT, ...lastCase} as CaseDraft); setErrors({}); }}
-          className="w-fit text-xs text-brass-400 hover:text-brass-300 -mb-2"
+          onClick={() => {
+            setDraft({ ...EMPTY_DRAFT, ...lastCase } as CaseDraft)
+            setErrors({})
+          }}
+          className="w-fit text-xs text-brass-400 hover:text-brass-300 -mb-2 cursor-pointer"
         >
           Autofill from last filled values
         </button>
@@ -181,7 +201,7 @@ export default function CaseInformationPage() {
                   animate={{ y: '0%' }}
                   transition={{ duration: 0.8, ease: easeEntrance, delay: 0.05 }}
                 >
-                  Case information
+                  Case registration
                 </motion.span>
               </span>
             </h1>
@@ -192,8 +212,8 @@ export default function CaseInformationPage() {
               transition={{ duration: durations.slow, ease: easeEntrance, delay: 0.24 }}
               className="measure mt-3 text-[0.9375rem] leading-relaxed text-parchment-mute"
             >
-              Register the investigation before capturing the account. Everything
-              reconstructed in this session is filed against the case you open here.
+              Every reconstruction produced during this shift is attached to this case file.
+              FIR reference and incident details are locked once the witness statement begins.
             </motion.p>
           </div>
 
@@ -201,428 +221,288 @@ export default function CaseInformationPage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: durations.slow, ease: easeEntrance, delay: 0.3 }}
+            className="flex flex-col items-start gap-2 sm:items-end"
           >
-            <StatusPill tone="brass" icon={Fingerprint}>
-              Step 1 of 2
+            <StatusPill tone="brass" icon={FolderPlus}>
+              Case ID · {caseId}
             </StatusPill>
+            <p className="text-[0.75rem] text-parchment-faint">
+              Warrant allocated at session start
+            </p>
           </motion.div>
         </div>
       </header>
 
-      {/* ---- An investigation is already open ---- */}
-      <AnimatePresence>
-        {activeCase && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0, transition: { duration: 0.2, ease: easeExit } }}
-            transition={{ duration: durations.normal, ease: easeEntrance }}
-            className="overflow-hidden"
-          >
-            <div
-              className={cn(
-                'flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-caution/28',
-                'bg-caution/[0.07] px-4 py-3.5',
-              )}
+      {/* ---- Re-use active case banner ---- */}
+      {activeCase && (
+        <Card className="flex flex-col items-start justify-between gap-4 border-brass-500/25 bg-ember-800/20 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <span
+              aria-hidden
+              className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-xl bg-ember-700/50 text-brass-300 ring-1 ring-brass-300/20 ring-inset"
             >
-              <span
-                aria-hidden
-                className="grid size-5 shrink-0 place-items-center rounded-full bg-caution/15 text-caution"
-              >
-                <TriangleAlert size={12} strokeWidth={2.3} />
-              </span>
-
-              <p className="min-w-0 flex-1 text-[0.8125rem] leading-relaxed text-parchment-mute">
-                <span className="font-medium text-caution">{activeCase.title}</span> is
-                already open. Registering a new case replaces it as the active
-                investigation.
+              <FolderPlus size={15} strokeWidth={1.8} />
+            </span>
+            <div>
+              <p className="text-sm font-medium text-parchment">
+                You already have an active investigation open
               </p>
-
-              <Button size="sm" variant="secondary" to="/dashboard/witness">
-                Continue that case
-              </Button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
-        {/* ================= Section 1: the incident ================= */}
-        <Reveal distance={16}>
-          <Card tone="glass" padding="none" className="p-6 sm:p-8">
-            <SectionHeader
-              icon={FileText}
-              title="The incident"
-              detail="What happened, when, and where."
-            />
-
-            <div className="mt-7 grid gap-5 sm:grid-cols-2">
-              <Field label="Case ID" hint="Issued by the portal when the case is registered.">
-                {({ id }) => (
-                  <TextInput
-                    id={id}
-                    value={caseId}
-                    readOnly
-                    mono
-                    aria-label="Case identifier, generated automatically"
-                  />
-                )}
-              </Field>
-
-              <Field label="FIR number" optional>
-                {({ id, describedBy }) => (
-                  <TextInput
-                    id={id}
-                    aria-describedby={describedBy}
-                    value={draft.firNumber}
-                    onChange={(event) => set('firNumber', event.target.value)}
-                    placeholder="FIR-2291/26"
-                    mono
-                    autoComplete="off"
-                  />
-                )}
-              </Field>
-
-              <FieldSlot name="title" wide>
-                <Field label="Case title" error={errors.title}>
-                  {({ id, describedBy, invalid }) => (
-                    <TextInput
-                      id={id}
-                      aria-describedby={describedBy}
-                      invalid={invalid}
-                      value={draft.title}
-                      onChange={(event) => set('title', event.target.value)}
-                      placeholder="Armed robbery at Sector 14 market"
-                      autoComplete="off"
-                    />
-                  )}
-                </Field>
-              </FieldSlot>
-
-              <FieldSlot name="crimeType">
-                <Field label="Crime type" error={errors.crimeType}>
-                  {({ id, describedBy, invalid }) => (
-                    <Select
-                      id={id}
-                      aria-describedby={describedBy}
-                      invalid={invalid}
-                      value={draft.crimeType}
-                      onChange={(value) => set('crimeType', value)}
-                      options={CRIME_TYPE_OPTIONS}
-                      placeholder="Select classification"
-                    />
-                  )}
-                </Field>
-              </FieldSlot>
-
-              <FieldSlot name="location">
-                <Field label="Incident location" error={errors.location}>
-                  {({ id, describedBy, invalid }) => (
-                    <TextInput
-                      id={id}
-                      aria-describedby={describedBy}
-                      invalid={invalid}
-                      value={draft.location}
-                      onChange={(event) => set('location', event.target.value)}
-                      placeholder="Sector 14 market, near the east gate"
-                      autoComplete="off"
-                    />
-                  )}
-                </Field>
-              </FieldSlot>
-
-              <FieldSlot name="incidentDate">
-                <Field label="Incident date" error={errors.incidentDate}>
-                  {({ id, describedBy, invalid }) => (
-                    <TextInput
-                      id={id}
-                      aria-describedby={describedBy}
-                      invalid={invalid}
-                      type="date"
-                      max={todayIso()}
-                      value={draft.incidentDate}
-                      onChange={(event) => set('incidentDate', event.target.value)}
-                    />
-                  )}
-                </Field>
-              </FieldSlot>
-
-              <FieldSlot name="incidentTime">
-                <Field
-                  label="Incident time"
-                  error={errors.incidentTime}
-                  hint="Approximate is fine. Record what the witness recalls."
-                >
-                  {({ id, describedBy, invalid }) => (
-                    <TextInput
-                      id={id}
-                      aria-describedby={describedBy}
-                      invalid={invalid}
-                      type="time"
-                      value={draft.incidentTime}
-                      onChange={(event) => set('incidentTime', event.target.value)}
-                    />
-                  )}
-                </Field>
-              </FieldSlot>
-            </div>
-          </Card>
-        </Reveal>
-
-        {/* ================= Section 2: who is handling it ================= */}
-        <Reveal distance={16} delay={0.06}>
-          <Card tone="glass" padding="none" className="p-6 sm:p-8">
-            <SectionHeader
-              icon={ShieldCheck}
-              title="Assignment"
-              detail="The station and officer accountable for this investigation."
-            />
-
-            <div className="mt-7 grid gap-5 sm:grid-cols-2">
-              <FieldSlot name="policeStation">
-                <Field
-                  label="Police station"
-                  error={errors.policeStation}
-                  hint="Prefilled from your posting. Change it if the case sits elsewhere."
-                >
-                  {({ id, describedBy, invalid }) => (
-                    <TextInput
-                      id={id}
-                      aria-describedby={describedBy}
-                      invalid={invalid}
-                      value={draft.policeStation}
-                      onChange={(event) => set('policeStation', event.target.value)}
-                      placeholder="Central Investigation Bureau"
-                      autoComplete="off"
-                    />
-                  )}
-                </Field>
-              </FieldSlot>
-
-              {/* Not a field: the officer of record is whoever is signed in, and
-                  letting it be typed would break attribution. */}
-              <div className="flex flex-col gap-2">
-                <span className="px-1 text-[0.6875rem] font-medium tracking-[0.08em] text-parchment-mute uppercase">
-                  Investigating officer
-                </span>
-
-                <div
-                  className={cn(
-                    'flex h-12 items-center gap-3 rounded-2xl border border-brass-300/10',
-                    'bg-abyss/25 px-3',
-                  )}
-                >
-                  <OfficerAvatar officer={officer} size="sm" />
-                  <span className="min-w-0 flex-1 truncate text-[0.875rem] text-parchment-dim">
-                    {officer.rank} {officer.name}
-                  </span>
-                  <span className="shrink-0 font-mono text-[0.6875rem] tracking-[0.06em] text-brass-500">
-                    {officer.badgeId}
-                  </span>
-                </div>
-
-                <p className="px-1 text-[0.75rem] leading-relaxed text-parchment-faint">
-                  Taken from your session. Every reconstruction is attributed to you.
-                </p>
-              </div>
-            </div>
-          </Card>
-        </Reveal>
-
-        {/* ================= Section 3: the witness ================= */}
-        <Reveal distance={16} delay={0.12}>
-          <Card tone="glass" padding="none" className="p-6 sm:p-8">
-            <SectionHeader
-              icon={MapPin}
-              title="The witness"
-              detail="Who gave the account, and how they relate to the incident."
-            />
-
-            <div className="mt-7 grid gap-5 sm:grid-cols-2">
-              <FieldSlot name="witnessRelationship">
-                <Field label="Witness relationship" error={errors.witnessRelationship}>
-                  {({ id, describedBy, invalid }) => (
-                    <Select
-                      id={id}
-                      aria-describedby={describedBy}
-                      invalid={invalid}
-                      value={draft.witnessRelationship}
-                      onChange={(value) => set('witnessRelationship', value)}
-                      options={RELATIONSHIP_OPTIONS}
-                      placeholder="Select relationship"
-                    />
-                  )}
-                </Field>
-              </FieldSlot>
-
-              <FieldSlot name="witnessName">
-                <Field
-                  label="Witness name"
-                  error={errors.witnessName}
-                  optional={draft.witnessRelationship === 'anonymous'}
-                  hint={
-                    draft.witnessRelationship === 'anonymous'
-                      ? 'Leave blank to keep the account anonymous on the case file.'
-                      : undefined
-                  }
-                >
-                  {({ id, describedBy, invalid }) => (
-                    <TextInput
-                      id={id}
-                      aria-describedby={describedBy}
-                      invalid={invalid}
-                      value={draft.witnessName}
-                      onChange={(event) => set('witnessName', event.target.value)}
-                      placeholder="Full name as recorded in the statement"
-                      autoComplete="off"
-                    />
-                  )}
-                </Field>
-              </FieldSlot>
-
-              <Field
-                label="Investigation notes"
-                optional
-                wide
-                hint="Context that will not come out of the facial description: conditions, distance, lighting, anything the witness qualified."
-              >
-                {({ id, describedBy }) => (
-                  <Textarea
-                    id={id}
-                    aria-describedby={describedBy}
-                    value={draft.notes}
-                    onChange={(event) => set('notes', event.target.value)}
-                    rows={6}
-                    className="min-h-40"
-                    placeholder="The witness observed the subject for roughly ten seconds under street lighting, from about fifteen metres."
-                  />
-                )}
-              </Field>
-            </div>
-          </Card>
-        </Reveal>
-
-        {/* ================= Actions ================= */}
-        <Reveal distance={14} delay={0.16}>
-          <div
-            className={cn(
-              'surface-glass flex flex-col gap-4 rounded-panel p-5 sm:p-6',
-              'sm:flex-row sm:items-center sm:justify-between',
-            )}
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              {errorCount > 0 ? (
-                <motion.p
-                  key="errors"
-                  role="status"
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 4 }}
-                  transition={{ duration: durations.fast, ease: easeEntrance }}
-                  className="flex items-center gap-2 text-[0.8125rem] text-alert"
-                >
-                  <TriangleAlert size={14} strokeWidth={2} aria-hidden />
-                  {errorCount === 1
-                    ? '1 field still needs attention'
-                    : `${errorCount} fields still need attention`}
-                </motion.p>
-              ) : (
-                <motion.p
-                  key="hint"
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 4 }}
-                  transition={{ duration: durations.fast, ease: easeEntrance }}
-                  className="text-[0.8125rem] text-parchment-faint"
-                >
-                  Saving opens the intake for this case. Nothing is transmitted.
-                </motion.p>
-              )}
-            </AnimatePresence>
-
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Button
-                type="button"
-                variant="secondary"
-                size="lg"
-                icon={X}
-                onClick={() => navigate('/dashboard')}
-                fullWidth
-                className="sm:w-auto"
-              >
-                Cancel
-              </Button>
-
-              <Button
-                type="submit"
-                size="lg"
-                iconAfter={ArrowRight}
-                status={submitted ? 'loading' : 'idle'}
-                loadingLabel="Opening intake"
-                fullWidth
-                className="sm:w-auto"
-              >
-                Save and continue
-              </Button>
+              <p className="mt-0.5 text-xs text-parchment-mute">
+                FIR {activeCase.firNumber || activeCase.caseId} · {activeCase.title}. You can continue straight to the witness intake.
+              </p>
             </div>
           </div>
-        </Reveal>
+
+          <Button
+            size="sm"
+            variant="secondary"
+            iconAfter={ArrowRight}
+            onClick={handleUseActiveCase}
+            className="shrink-0"
+          >
+            Continue with {activeCase.firNumber || activeCase.caseId}
+          </Button>
+        </Card>
+      )}
+
+      {/* ---- Form ---- */}
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
+        {/* Section 1: Incident */}
+        <Card>
+          <SectionHeader
+            step="01"
+            title="Incident details"
+            description="The First Information Report and what took place."
+          />
+
+          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <TextField
+              label="FIR reference"
+              value={draft.firNumber}
+              onChange={(e) => set('firNumber', e)}
+              error={errors.firNumber}
+              placeholder="e.g. FIR-2026-0842"
+              hint="Official reference under which the complaint is registered"
+              data-field="firNumber"
+            />
+
+            <Select
+              label="Crime category"
+              required
+              options={CRIME_TYPE_OPTIONS}
+              value={draft.crimeType}
+              onChange={(value) => set('crimeType', value as CrimeType)}
+              error={errors.crimeType}
+              placeholder="Select category"
+              data-field="crimeType"
+            />
+
+            <div className="sm:col-span-2">
+              <TextField
+                label="Case title"
+                required
+                value={draft.title}
+                onChange={(e) => set('title', e)}
+                error={errors.title}
+                placeholder="e.g. Armed robbery at commercial premises, Ward 4"
+                hint="One-line summary for identification in the portal records"
+                data-field="title"
+              />
+            </div>
+
+            <TextField
+              type="date"
+              label="Incident date"
+              required
+              value={draft.incidentDate}
+              onChange={(e) => set('incidentDate', e)}
+              error={errors.incidentDate}
+              max={todayIso()}
+              data-field="incidentDate"
+            />
+
+            <TextField
+              type="time"
+              label="Approximate time"
+              required
+              value={draft.incidentTime}
+              onChange={(e) => set('incidentTime', e)}
+              error={errors.incidentTime}
+              hint="Approximate 24-hour time of incident (HH:MM)"
+              data-field="incidentTime"
+            />
+
+            <div className="sm:col-span-2">
+              <TextField
+                label="Location of occurrence"
+                required
+                value={draft.location}
+                onChange={(e) => set('location', e)}
+                error={errors.location}
+                placeholder="Street address, junction, landmark or transit hub"
+                data-field="location"
+              />
+            </div>
+          </div>
+        </Card>
+
+        {/* Section 2: Officer */}
+        <Card>
+          <SectionHeader
+            step="02"
+            title="Investigating authority"
+            description="Officer and station handling the case. Pre-filled from your warrant."
+          />
+
+          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <TextField
+              label="Investigating officer"
+              value={`${officer.rank} ${officer.name}`}
+              readOnly
+              hint={`Warrant badge ${officer.badgeId}`}
+            />
+
+            <TextField
+              label="Police station"
+              required
+              value={draft.policeStation}
+              onChange={(e) => set('policeStation', e)}
+              error={errors.policeStation}
+              data-field="policeStation"
+            />
+          </div>
+        </Card>
+
+        {/* Section 3: Witness */}
+        <Card>
+          <SectionHeader
+            step="03"
+            title="Witness record"
+            description="The person providing the description. Identifiers are preserved on the case file only."
+          />
+
+          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <TextField
+              label="Witness name"
+              required={draft.witnessRelationship !== 'anonymous'}
+              value={draft.witnessName}
+              onChange={(e) => set('witnessName', e)}
+              error={errors.witnessName}
+              placeholder="Full name as given on the statement"
+              data-field="witnessName"
+            />
+
+            <Select
+              label="Relationship to occurrence"
+              required
+              options={RELATIONSHIP_OPTIONS}
+              value={draft.witnessRelationship}
+              onChange={(value) => set('witnessRelationship', value as WitnessRelationship)}
+              error={errors.witnessRelationship}
+              placeholder="Select relationship"
+              data-field="witnessRelationship"
+            />
+
+            <div className="sm:col-span-2">
+              <TextareaField
+                rows={3}
+                label="Preliminary case notes"
+                value={draft.notes}
+                onChange={(e) => set('notes', e)}
+                error={errors.notes}
+                placeholder="Lighting conditions, distance, weapon involvement, multiple subjects, or any factor affecting recall quality..."
+                hint="Context recorded here informs the confidence score on the final likeness"
+                data-field="notes"
+              />
+            </div>
+          </div>
+        </Card>
+
+        {/* ---- Validation summary ---- */}
+        <AnimatePresence>
+          {submitted && Object.keys(errors).length > 0 && (
+            <motion.div
+              role="alert"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0, transition: { duration: 0.2, ease: easeExit } }}
+              transition={{ duration: durations.normal, ease: easeEntrance }}
+              className="overflow-hidden"
+            >
+              <div
+                className={cn(
+                  'flex items-start gap-3 rounded-2xl border border-alert/28 bg-alert/[0.07]',
+                  'px-4 py-3.5',
+                )}
+              >
+                <span
+                  aria-hidden
+                  className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-alert/15 text-alert"
+                >
+                  <TriangleAlert size={12} strokeWidth={2.3} />
+                </span>
+                <div>
+                  <p className="text-[0.8125rem] font-medium text-alert">
+                    Please correct the highlighted fields before proceeding
+                  </p>
+                  <p className="mt-1 text-[0.8125rem] leading-relaxed text-parchment-mute">
+                    Every case filed in the portal requires a valid title, date, time,
+                    location, station and witness record.
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* ---- Actions ---- */}
+        <div className="flex flex-col-reverse items-stretch justify-between gap-3 sm:flex-row sm:items-center">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => navigate('/dashboard')}
+          >
+            Cancel
+          </Button>
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            disabled={isSubmitting}
+            iconAfter={ArrowRight}
+          >
+            {isSubmitting ? 'Registering case...' : 'Register case & proceed to witness intake'}
+          </Button>
+        </div>
       </form>
     </div>
   )
 }
 
-/* -------------------------------------------------------------------------
-   Section header
-   ---------------------------------------------------------------------- */
-
 function SectionHeader({
-  icon: Icon,
+  step,
   title,
-  detail,
+  description,
 }: {
-  icon: typeof FileText
+  step: string
   title: string
-  detail: string
+  description: string
 }) {
   return (
-    <div className="flex items-start gap-4">
+    <div className="flex items-start gap-3.5 border-b border-brass-300/10 pb-5">
       <span
         aria-hidden
-        className={cn(
-          'grid size-10 shrink-0 place-items-center rounded-xl',
-          'bg-ember-800/40 text-brass-500 ring-1 ring-brass-300/12 ring-inset',
-        )}
+        className="font-mono text-[0.75rem] font-medium tracking-wider text-brass-500 uppercase"
       >
-        <Icon size={17} strokeWidth={1.7} />
+        {step}
       </span>
-
-      <div className="min-w-0">
-        <h2 className="text-[1rem] font-medium tracking-[-0.015em] text-parchment">{title}</h2>
-        <p className="mt-1 text-[0.8125rem] leading-relaxed text-parchment-faint">{detail}</p>
+      <div>
+        <h2 className="text-[1.0625rem] leading-snug font-medium text-parchment">{title}</h2>
+        <p className="mt-1 text-[0.8125rem] leading-relaxed text-parchment-mute">
+          {description}
+        </p>
       </div>
-    </div>
-  )
-}
-
-/**
- * Tags a field so validation can scroll to it and focus its control.
- *
- * A long form that reports "3 fields need attention" and leaves the officer to
- * find them is worse than no summary at all.
- */
-function FieldSlot({
-  name,
-  wide = false,
-  children,
-}: {
-  name: keyof CaseDraft
-  wide?: boolean
-  children: React.ReactNode
-}) {
-  return (
-    <div data-field={name} className={cn('flex flex-col', wide && 'sm:col-span-2')}>
-      {children}
     </div>
   )
 }

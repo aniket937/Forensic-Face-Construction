@@ -5,9 +5,8 @@ import type { CaseDraft, CaseRecord } from '@/features/investigation/types'
 /* ============================================================================
    Case session contract.
 
-   Everything here lives for the length of the tab session. There is no
-   database in this phase, and the UI is written so that adding one is a
-   provider change rather than a component change.
+   Everything here lives for the length of the tab session and is synchronised
+   with the backend MongoDB store when available.
    ========================================================================= */
 
 export interface SessionStats {
@@ -22,7 +21,20 @@ export type NewReconstruction = Pick<
   Reconstruction,
   'subject' | 'completeness' | 'summary' | 'description'
 > &
-  Partial<Pick<Reconstruction, 'caseRef' | 'witness' | 'status'>>
+  Partial<
+    Pick<
+      Reconstruction,
+      | 'caseRef'
+      | 'witness'
+      | 'status'
+      | 'imageId'
+      | 'imageUrl'
+      | 'matchMethod'
+      | 'matchScore'
+      | 'caseId'
+      | 'caseTitle'
+    >
+  >
 
 export interface CaseSessionValue {
   reconstructions: Reconstruction[]
@@ -33,6 +45,8 @@ export interface CaseSessionValue {
   removeReconstruction: (id: string) => void
   /** Marks a record reviewed. Used by the record detail dialog. */
   markReviewed: (id: string) => void
+  /** Reloads cases and reconstructions from the backend API. */
+  refreshReconstructions?: () => Promise<void>
 
   /* ---- Investigation currently being worked ---------------------------- */
 

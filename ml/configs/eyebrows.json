@@ -1,0 +1,25 @@
+{
+  "module": "eyebrows",
+  "description": "Eyebrow band; very wide and thin in the render family.",
+  "canvas_h": 192,
+  "canvas_w": 256,
+  "n_sketch": 12,
+  "n_render": 12,
+  "aspect_sketch": 1.0,
+  "aspect_render": 9.7292,
+  "aspect_geo": 3.1192,
+  "flip_ok": true,
+  "rotate_deg": 4.0,
+  "scale_jitter": 0.1,
+  "training": {
+    "epochs": 60,
+    "batch_size": 16,
+    "lr_encoder": 0.001,
+    "lr_head": 0.003,
+    "weight_decay": 0.0001,
+    "patience": 12,
+    "blank_p": 0.0,
+    "pos_weight": "auto",
+    "label_smoothing": 0.0
+  }
+}

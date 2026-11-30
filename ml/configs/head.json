@@ -1,0 +1,25 @@
+{
+  "module": "head",
+  "description": "Head/face outline; the anchor geometry for placing every other module.",
+  "canvas_h": 256,
+  "canvas_w": 224,
+  "n_sketch": 10,
+  "n_render": 10,
+  "aspect_sketch": 1.0,
+  "aspect_render": 0.6358,
+  "aspect_geo": 0.7974,
+  "flip_ok": true,
+  "rotate_deg": 6.0,
+  "scale_jitter": 0.1,
+  "training": {
+    "epochs": 60,
+    "batch_size": 16,
+    "lr_encoder": 0.001,
+    "lr_head": 0.003,
+    "weight_decay": 0.0001,
+    "patience": 12,
+    "blank_p": 0.0,
+    "pos_weight": "auto",
+    "label_smoothing": 0.0
+  }
+}

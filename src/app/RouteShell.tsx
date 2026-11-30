@@ -20,10 +20,6 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout'
      - the exit/enter crossfade between top-level sections
      - scroll restoration on navigation
      - the document title
-
-   `Suspense` sits outside `AnimatePresence` on purpose. Inverting them makes
-   the boundary the animated child, and the outgoing page is then replaced by
-   the fallback before it can play its exit.
    ========================================================================= */
 
 function useRouteEffects() {
@@ -47,8 +43,6 @@ export function RouteShell() {
 
   return (
     <Suspense fallback={<RouteFallback />}>
-      {/* Keyed by transition group, not by pathname: the portal shell must
-          survive navigation between its own sections. */}
       <AnimatePresence mode="wait" initial={false}>
         <Routes location={location} key={routeGroup(location.pathname)}>
           <Route path="/" element={<LandingPage />} />

@@ -1,0 +1,25 @@
+{
+  "module": "hair",
+  "description": "Hair region covering the cranium; largest and most variable outline.",
+  "canvas_h": 224,
+  "canvas_w": 224,
+  "n_sketch": 12,
+  "n_render": 12,
+  "aspect_sketch": 1.0,
+  "aspect_render": 1.0263,
+  "aspect_geo": 1.013,
+  "flip_ok": true,
+  "rotate_deg": 5.0,
+  "scale_jitter": 0.12,
+  "training": {
+    "epochs": 60,
+    "batch_size": 16,
+    "lr_encoder": 0.001,
+    "lr_head": 0.003,
+    "weight_decay": 0.0001,
+    "patience": 12,
+    "blank_p": 0.0,
+    "pos_weight": "auto",
+    "label_smoothing": 0.0
+  }
+}

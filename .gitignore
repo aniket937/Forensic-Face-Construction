@@ -41,3 +41,8 @@ __pycache__/
 *.sw?
 .superpowers/
 
+
+.env
+.env.local
+.env.*.local
+

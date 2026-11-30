@@ -41,7 +41,7 @@ export function DashboardLayout() {
   /* Ctrl/⌘ K opens the palette from anywhere in the portal. */
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey)) return
+      if (!event.key || event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey)) return
       event.preventDefault()
       setSearchOpen((open) => !open)
     }

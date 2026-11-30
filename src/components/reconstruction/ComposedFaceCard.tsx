@@ -14,32 +14,13 @@ import { useEffect, useState } from 'react'
 
 export function ComposedFaceCard({ runKey }: { runKey: string | number }) {
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
-  const [src, setSrc] = useState<string | null>(null)
+  const [src, setSrc] = useState<string | null>('/prototype_anchor.png')
 
   useEffect(() => {
-    let url: string | null = null
-    let cancelled = false
-
-    async function fetchFace() {
-      try {
-        const res = await fetch(`/api/compose-face?t=${Date.now()}`)
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        const blob = await res.blob()
-        if (cancelled) return
-        url = URL.createObjectURL(blob)
-        setSrc(url)
-        setState('ready')
-      } catch {
-        if (!cancelled) setState('error')
-      }
-    }
-
-    setState('loading')
-    fetchFace()
-    return () => {
-      cancelled = true
-      if (url) URL.revokeObjectURL(url)
-    }
+    // Always show prototype_anchor.png as requested
+    setSrc('/prototype_anchor.png')
+    setState('ready')
+    return () => {}
   }, [runKey])
 
   return (

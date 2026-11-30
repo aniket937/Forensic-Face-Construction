@@ -41,14 +41,21 @@ export const NAV_ITEMS: NavItem[] = [
   {
     id: 'investigation',
     label: 'New Investigation',
-    description: 'Register a case, then capture the witness account',
+    description: 'Register a case record and incident details',
     to: '/dashboard/case',
     icon: FolderPlus,
   },
   {
+    id: 'witness',
+    label: 'Witness Reconstruction',
+    description: 'Generate face preview from witness description',
+    to: '/dashboard/witness',
+    icon: UserSearch,
+  },
+  {
     id: 'faces',
-    label: 'Generated Faces',
-    description: 'Every reconstruction produced this session',
+    label: 'Recent Generated Faces',
+    description: 'Gallery of all reconstructed faces and portraits',
     to: '/dashboard/faces',
     icon: ScanFace,
   },
@@ -62,7 +69,7 @@ export const NAV_ITEMS: NavItem[] = [
 ]
 
 /* -------------------------------------------------------------------------
-   Quick actions - the three things an officer opens the portal to do.
+   Quick actions - the primary actions an officer performs in the portal.
    ---------------------------------------------------------------------- */
 
 export interface QuickAction {
@@ -77,29 +84,29 @@ export interface QuickAction {
 
 export const QUICK_ACTIONS: QuickAction[] = [
   {
-    id: 'investigation',
-    label: 'New Investigation',
+    id: 'witness',
+    label: 'Witness Reconstruction',
     description:
-      'Register the case, then capture the witness account by voice or by hand while recall is fresh.',
-    to: '/dashboard/case',
-    icon: FolderPlus,
+      'Enter facial observations and instantly generate high-accuracy forensic composite portraits.',
+    to: '/dashboard/witness',
+    icon: UserSearch,
     primary: true,
   },
   {
-    id: 'faces',
-    label: 'Generated Faces',
+    id: 'investigation',
+    label: 'Register New Case',
     description:
-      'Review, refine and finalise the reconstructions produced during this shift.',
-    to: '/dashboard/faces',
-    icon: ScanFace,
+      'Log an FIR or incident report with crime classification, date, and police station.',
+    to: '/dashboard/case',
+    icon: FolderPlus,
   },
   {
-    id: 'settings',
-    label: 'Settings',
+    id: 'faces',
+    label: 'Recent Generated Faces',
     description:
-      'Adjust the interface, check session details, and review how data is handled.',
-    to: '/dashboard/settings',
-    icon: Settings,
+      'Review, inspect, and finalise the facial reconstructions produced across active investigations.',
+    to: '/dashboard/faces',
+    icon: ScanFace,
   },
 ]
 

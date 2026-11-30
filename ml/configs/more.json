@@ -1,0 +1,25 @@
+{
+  "module": "more",
+  "description": "Accessories (glasses, marks, etc). Smallest class at 12 images.",
+  "canvas_h": 256,
+  "canvas_w": 160,
+  "n_sketch": 6,
+  "n_render": 6,
+  "aspect_sketch": 1.0,
+  "aspect_render": 0.4025,
+  "aspect_geo": 0.6344,
+  "flip_ok": false,
+  "rotate_deg": 4.0,
+  "scale_jitter": 0.1,
+  "training": {
+    "epochs": 60,
+    "batch_size": 16,
+    "lr_encoder": 0.001,
+    "lr_head": 0.003,
+    "weight_decay": 0.0001,
+    "patience": 12,
+    "blank_p": 0.0,
+    "pos_weight": "auto",
+    "label_smoothing": 0.0
+  }
+}

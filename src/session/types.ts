@@ -42,6 +42,14 @@ export interface Reconstruction {
   /** Registered investigation this reconstruction belongs to. */
   caseId?: string
   caseTitle?: string
+  /** Real generated / matched face preview asset ID, e.g. 'M-006'. */
+  imageId?: string
+  /** Direct URL to serve the face preview image, e.g. '/api/face-previews/M-006/file'. */
+  imageUrl?: string
+  /** Method used to match/generate the face, e.g. 'exact_alias' | 'attribute_similarity'. */
+  matchMethod?: string
+  /** Matching confidence score (0 - 1.0). */
+  matchScore?: number
 }
 
 export type ActivityKind =

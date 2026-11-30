@@ -1,0 +1,8 @@
+# Pinned to the versions this pipeline was developed and measured against.
+# CPU-only torch: install with
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# to avoid pulling the ~2.5 GB CUDA build you do not need on this machine.
+torch==2.14.0
+numpy==2.5.3
+scikit-learn==1.9.1
+pillow==12.3.0

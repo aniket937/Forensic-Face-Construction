@@ -3,56 +3,71 @@ import type { ReactNode } from 'react'
 import { CaseSessionContext, deriveStats } from './caseStore'
 import type { NewReconstruction } from './caseStore'
 import { useAuth } from './authStore'
-import type { ActivityEvent, Reconstruction } from './types'
+import type { ActivityEvent, Reconstruction, ReconstructionStatus } from './types'
 import { caseReference, witnessLine } from '@/features/investigation/types'
 import type { CaseDraft, CaseRecord } from '@/features/investigation/types'
 import { nextCaseId } from '@/features/investigation/validation'
+import { caseService } from '@/services/caseService'
 
 /* ============================================================================
    CaseSessionProvider
 
    Holds the reconstructions and the duty log for the current shift.
-
-   The shift opens with a small set of records so the dashboard can be
-   evaluated in its populated state; deleting them all reaches the empty state.
-   Nothing is persisted - signing out discards the lot, which is what "current
-   session only, no database" means in practice.
+   Synchronises with MongoDB cases to display all recently generated faces.
    ========================================================================= */
 
 const MINUTE = 60_000
 
-/** Records the officer's shift opens with. Times are relative to sign-in. */
+/** Records the officer's shift opens with, complete with real reference images. */
 function seedReconstructions(signedInAt: number): Reconstruction[] {
   return [
     {
-      id: 'rec-3',
-      caseRef: 'FIR-2291/26',
-      subject: 'Unidentified male, approx. 30-35',
-      witness: 'Witness B - shopkeeper',
-      createdAt: signedInAt - 38 * MINUTE,
+      id: 'rec-seed-1',
+      caseRef: 'FIR-2026/041',
+      subject: 'Male with Short Hair and Massive Full Beard (Sardar Look)',
+      witness: 'Jaswinder Singh - shopkeeper',
+      createdAt: signedInAt - 28 * MINUTE,
       status: 'review',
       seed: 4821,
-      completeness: 0.82,
+      completeness: 0.98,
+      imageId: 'M-006',
+      imageUrl: '/api/face-previews/M-006/file',
+      matchMethod: 'exact_alias',
+      matchScore: 1.0,
+      description: 'Adult male with short dark hair, a dense heavy full beard and connected mustache covering the chin, cheeks, and jawline completely.',
+      summary: ['Matched ID: M-006', 'Method: exact_alias (100% confidence)', 'Folder: M (male)'],
     },
     {
-      id: 'rec-2',
-      caseRef: 'FIR-2288/26',
-      subject: 'Unidentified female, approx. 25-30',
-      witness: 'Witness A - commuter',
-      createdAt: signedInAt - 2 * 60 * MINUTE - 14 * MINUTE,
+      id: 'rec-seed-2',
+      caseRef: 'FIR-2026/039',
+      subject: 'Female with Long Parted Hair and Gentle Smile',
+      witness: 'Ritu Verma - commuter',
+      createdAt: signedInAt - 1 * 60 * MINUTE - 14 * MINUTE,
       status: 'finalised',
       seed: 1174,
       completeness: 0.94,
+      imageId: 'K-001',
+      imageUrl: '/api/face-previews/K-001/file',
+      matchMethod: 'canonical_match',
+      matchScore: 0.98,
+      description: 'Young female with long dark hair cascading past both shoulders, parted cleanly in the center, delicate arched eyebrows.',
+      summary: ['Matched ID: K-001', 'Method: canonical_match (98% confidence)', 'Folder: K (female)'],
     },
     {
-      id: 'rec-1',
-      caseRef: 'FIR-2288/26',
-      subject: 'Unidentified male, approx. 45-50',
-      witness: 'Witness C - security staff',
+      id: 'rec-seed-3',
+      caseRef: 'FIR-2026/035',
+      subject: 'Bald Male with Thick Mustache and Intense Gaze',
+      witness: 'Rajesh Kumar - security officer',
       createdAt: signedInAt - 3 * 60 * MINUTE - 41 * MINUTE,
       status: 'draft',
       seed: 9036,
-      completeness: 0.57,
+      completeness: 0.91,
+      imageId: 'V-001',
+      imageUrl: '/api/face-previews/V-001/file',
+      matchMethod: 'canonical_match',
+      matchScore: 0.95,
+      description: 'Adult male with a completely bald or shaved head, clean-shaven jaw and cheeks, prominent thick dark mustache, straight eyebrows.',
+      summary: ['Matched ID: V-001', 'Method: canonical_match (95% confidence)', 'Folder: V (male)'],
     },
   ]
 }
@@ -92,7 +107,7 @@ function seedActivity(signedInAt: number, records: Reconstruction[]): ActivityEv
         at: record.createdAt + 6 * MINUTE,
         kind: 'revision',
         title: 'Correction requested',
-        detail: `Jaw line and hairline · ${record.caseRef}`,
+        detail: `Facial features & beard · ${record.caseRef}`,
       })
     }
 
@@ -116,9 +131,65 @@ export function CaseSessionProvider({ children }: { children: ReactNode }) {
   const [reconstructions, setReconstructions] = useState<Reconstruction[]>([])
   const [activity, setActivity] = useState<ActivityEvent[]>([])
 
-  // Seed once per sign-in. Keyed on the badge so switching officer re-seeds,
-  // while a re-render or route change never disturbs the shift log.
   const seededFor = useRef<string | null>(null)
+
+  const refreshReconstructions = useCallback(async () => {
+    try {
+      const cases = await caseService.listCases()
+      if (!Array.isArray(cases) || cases.length === 0) return
+
+      const dbRecords: Reconstruction[] = cases
+        .filter((c) => Boolean(c.matchedImageUrl || c.matchedImageId || c.witnessDescription))
+        .map((c) => {
+          const createdAt = c.registeredAt ? new Date(c.registeredAt).getTime() : Date.now()
+          return {
+            id: `db-case-${c.caseId}`,
+            caseRef: c.firNumber || c.caseId,
+            subject: c.title || `Investigation ${c.caseId}`,
+            witness: c.witnessName
+              ? `${c.witnessName} (${c.witnessRelationship || 'eyewitness'})`
+              : 'Recorded Eyewitness',
+            createdAt,
+            status: (c.status === 'finalised' || c.status === 'closed'
+              ? 'finalised'
+              : 'review') as ReconstructionStatus,
+            seed:
+              Math.abs(
+                c.caseId.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0),
+              ) % 10000,
+            completeness: c.matchScore
+              ? Math.min(1, Math.max(0.1, c.matchScore))
+              : 0.9,
+            summary: [
+              c.matchedImageId ? `Matched ID: ${c.matchedImageId}` : '',
+              c.matchMethod
+                ? `Method: ${c.matchMethod} (${Math.round((c.matchScore ?? 1) * 100)}%)`
+                : '',
+              c.crimeType ? `Crime: ${c.crimeType}` : '',
+              c.location ? `Location: ${c.location}` : '',
+            ].filter(Boolean),
+            description: c.matchedPrompt || c.witnessDescription || undefined,
+            caseId: c.caseId,
+            caseTitle: c.title,
+            imageId: c.matchedImageId || undefined,
+            imageUrl: c.matchedImageUrl || undefined,
+            matchMethod: c.matchMethod || undefined,
+            matchScore: c.matchScore || undefined,
+          }
+        })
+
+      if (dbRecords.length > 0) {
+        setReconstructions((prev) => {
+          // Merge keeping any session records that aren't yet in dbRecords
+          const dbIds = new Set(dbRecords.map((r) => r.id))
+          const existingUnique = prev.filter((r) => !dbIds.has(r.id))
+          return [...dbRecords, ...existingUnique].sort((a, b) => b.createdAt - a.createdAt)
+        })
+      }
+    } catch (err) {
+      console.warn('Could not sync database cases:', err)
+    }
+  }, [])
 
   useEffect(() => {
     if (!officer) {
@@ -136,7 +207,10 @@ export function CaseSessionProvider({ children }: { children: ReactNode }) {
 
     setReconstructions(records)
     setActivity(seedActivity(signedInAt, records))
-  }, [officer])
+
+    // Pull real database cases from MongoDB
+    refreshReconstructions()
+  }, [officer, refreshReconstructions])
 
   const appendActivity = useCallback((event: Omit<ActivityEvent, 'id' | 'at'>) => {
     setActivity((current) => [
@@ -148,7 +222,6 @@ export function CaseSessionProvider({ children }: { children: ReactNode }) {
   /* ---- Investigation currently being worked ---------------------------- */
 
   const [activeCase, setActiveCase] = useState<CaseRecord | null>(null)
-  /** Every case identifier issued this session, so numbering never repeats. */
   const [issuedCaseIds, setIssuedCaseIds] = useState<string[]>([])
 
   const nextCaseIdValue = useMemo(() => nextCaseId(issuedCaseIds), [issuedCaseIds])
@@ -179,8 +252,6 @@ export function CaseSessionProvider({ children }: { children: ReactNode }) {
 
   const clearActiveCase = useCallback(() => setActiveCase(null), [])
 
-  /* Signing out, or switching officer, closes the open investigation with the
-     rest of the session. Case identifiers restart with the new shift. */
   useEffect(() => {
     setActiveCase(null)
     setIssuedCaseIds([])
@@ -190,9 +261,6 @@ export function CaseSessionProvider({ children }: { children: ReactNode }) {
     (input: NewReconstruction): Reconstruction => {
       const createdAt = Date.now()
 
-      /* A reconstruction is always filed against the registered case. The
-         explicit inputs exist only so a caller can override for a record that
-         did not come through the intake. */
       const record: Reconstruction = {
         id: `rec-${createdAt}`,
         caseRef:
@@ -202,13 +270,16 @@ export function CaseSessionProvider({ children }: { children: ReactNode }) {
           input.witness ?? (activeCase ? witnessLine(activeCase) : 'Witness not recorded'),
         createdAt,
         status: input.status ?? 'review',
-        // Derived from the record id so the thumbnail is stable for its life.
         seed: createdAt % 10000,
         completeness: input.completeness,
         summary: input.summary,
         description: input.description,
-        caseId: activeCase?.caseId,
-        caseTitle: activeCase?.title,
+        caseId: activeCase?.caseId ?? input.caseId,
+        caseTitle: activeCase?.title ?? input.caseTitle,
+        imageId: input.imageId,
+        imageUrl: input.imageUrl,
+        matchMethod: input.matchMethod,
+        matchScore: input.matchScore,
       }
 
       setReconstructions((current) => [record, ...current])
@@ -249,16 +320,15 @@ export function CaseSessionProvider({ children }: { children: ReactNode }) {
   const markReviewed = useCallback(
     (id: string) => {
       setReconstructions((current) =>
-        current.map((record) => {
-          if (record.id !== id || record.status === 'finalised') return record
-
+        current.map((item) => {
+          if (item.id !== id) return item
+          const updated: Reconstruction = { ...item, status: 'finalised' }
           appendActivity({
             kind: 'finalised',
             title: 'Reconstruction finalised',
-            detail: `Attached to ${record.caseRef}`,
+            detail: `Attached to ${item.caseRef}`,
           })
-
-          return { ...record, status: 'finalised' }
+          return updated
         }),
       )
     },
@@ -275,6 +345,7 @@ export function CaseSessionProvider({ children }: { children: ReactNode }) {
       addReconstruction,
       removeReconstruction,
       markReviewed,
+      refreshReconstructions,
       activeCase,
       registerCase,
       clearActiveCase,
@@ -287,6 +358,7 @@ export function CaseSessionProvider({ children }: { children: ReactNode }) {
       addReconstruction,
       removeReconstruction,
       markReviewed,
+      refreshReconstructions,
       activeCase,
       registerCase,
       clearActiveCase,
@@ -294,5 +366,5 @@ export function CaseSessionProvider({ children }: { children: ReactNode }) {
     ],
   )
 
-  return <CaseSessionContext value={value}>{children}</CaseSessionContext>
+  return <CaseSessionContext.Provider value={value}>{children}</CaseSessionContext.Provider>
 }

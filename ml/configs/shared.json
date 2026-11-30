@@ -1,0 +1,20 @@
+{
+  "encoder": {
+    "width": 8,
+    "embed_dim": 64,
+    "dropout": 0.5,
+    "in_channels": 2,
+    "stem_kernel": 5
+  },
+  "training": {
+    "epochs": 60,
+    "batch_size": 16,
+    "lr_encoder": 0.001,
+    "lr_head": 0.003,
+    "weight_decay": 0.001,
+    "patience": 15,
+    "blank_p": 0.0,
+    "pos_weight": "auto",
+    "label_smoothing": 0.0
+  }
+}
